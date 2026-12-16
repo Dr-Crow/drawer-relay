@@ -26,6 +26,7 @@ jobs:
       - checkout
       - ensure-sdk
       - run: python3 tests/check_docs.py
+      - run: python3 tests/candidate.py
       - run: bash ci/build.sh check
       - store_artifacts:
           path: dist/check
@@ -42,19 +43,32 @@ jobs:
           root: .
           paths: [dist/plan]
 
+  candidate:
+    executor: android
+    steps:
+      - checkout
+      - attach_workspace:
+          at: .
+      - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
+      - ensure-sdk
+      - run: python3 ci/candidate.py
+      - persist_to_workspace:
+          root: .
+          paths: [dist/candidate, ci/sign_candidate.py]
   sign:
     executor: android
     steps:
+      - attach_workspace:
+          at: .
+      - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
       - run:
-          name: Verify signing environment without using credentials
+          name: Sign the verified candidate without a repository checkout
           command: |
             set +x
-            test "$CIRCLE_BRANCH" = main
-            test "$CIRCLE_PROJECT_USERNAME/$CIRCLE_PROJECT_REPONAME" = Dr-Crow/drawer-relay
-            test -z "${CIRCLE_TAG:-}"
-            test -z "${GH_TOKEN:-}"
-            test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
-            echo "Trusted main push and Android signer available"
+            echo 'c071cea6538118cba804c990a8e59759d122c9abe8cfb827bc06dc33b1805c49  ci/sign_candidate.py' | sha256sum -c -
+            python3 -I ci/sign_candidate.py
+      - store_artifacts:
+          path: dist/release
 
 workflows:
   push:
@@ -68,7 +82,10 @@ workflows:
     jobs:
       - check
       - version-check
-      - sign:
+      - candidate:
           requires: [check, version-check]
+          filters: {branches: {only: main}}
+      - sign:
+          requires: [candidate]
           context: drawer-relay-sign
           filters: {branches: {only: main}}

@@ -10,9 +10,23 @@ Use the existing **Dr-Crow** CircleCI organization. Check the org identity befor
 2. Give it one **All pushes** trigger. Do not select any pull request, fork, schedule or cross-repository trigger. Disable fork builds and fork secrets wherever those switches exist. GitHub App pipelines exclude forked PRs at the source. Review other existing triggers before enabling.
 3. The workflow also checks the integration, event, owner and repository and requires a branch with no tag. PR events, tags, API calls and schedules will not pass. A push to an in-repository branch still runs if a PR is open. A merge to main is a new trusted push, so review code before merging.
 4. Keep check jobs free of project secrets, privileged contexts and write credentials. Check branch protection, code review, read-only checkout access and the default permissions of every connected app.
-5. Verify a same-repo branch push runs one workflow and a PR event does not start a second one. Confirm no fork trigger exists. Do not enable release contexts as part of onboarding.
+5. Verify a same-repo branch push runs one workflow and a PR event does not start a second one. Confirm no fork trigger exists. Keep the signing context confined to the signing job.
 
-The active config runs the Android build, JVM tests, compiled APK checks, docs checks and semantic version tests. Test APKs are signed with temporary test identities. They are unsuitable for public updates. The plan job produces a proposed version and notes or a skip reason. No live release job exists in the active config.
+The active config runs the Android build, JVM tests, compiled APK checks, docs checks and semantic version tests. APKs under `dist/check` use temporary identities and cannot update a production install. The plan job produces a proposed version and notes or a skip reason. Until a baseline tag exists, both candidate assembly and signing skip. Publishing remains off.
+
+## Android signing
+
+The candidate job compiles the proposed version without secrets. It adds the commit ID to the APK and passes only the aligned APK and signing script to the signing job. The signing job does not check out the repository. It checks the script hash pinned in `.circleci/config.yml` and verifies the package, version, commit and production certificate. It exposes only the APK and its checksum in `dist/release`. Review the script and update its pinned SHA-256 together.
+
+The public SHA-256 fingerprint of the production signing certificate is
+
+```text
+344fcb5d20aa227157c561a6da4f6c96bbdfdf80eb8f441016e9bd37f1a4962c
+```
+
+Use `apksigner verify --print-certs Drawer-Relay-VERSION.apk` from Android Build Tools and compare the signer certificate digest. Also check the release files with `sha256sum -c SHA256SUMS`. A checksum alone does not identify the signer.
+
+Only the `drawer-relay-sign` context supplies the signing identity. It must require this exact CircleCI project, GitHub App push, checkout repository ID, event owner and repository, branch `main` and ref `refs/heads/main`. Deny SSH reruns and API-supplied configurations. Anyone who can change trusted main code or CircleCI policy can affect release security. Review those permissions before granting access. To stop signing, block access to the context with a deny-all expression and cancel outstanding signing jobs. Keep the original key for future updates.
 
 ## Conventional Commits
 
@@ -30,7 +44,7 @@ The Android build stamps a temporary source copy with the new version name, app 
 
 ## Before enabling releases
 
-The file `.circleci/config.yml.example` is an inactive replacement template. Keep the initial project build-only until all of these checks are complete.
+The file `.circleci/config.yml.example` is a historical publishing example and does not include the isolated signing job. Do not copy it over the active config.
 
 - Choose a distribution license and review Google branding, the package ID, accessibility disclosure and the [fixed bar](Pixel-bottom-bar.md). Public source visibility by itself grants no open-source license.
 - Establish the reviewed 0.7.0 preview as the baseline with a single `v0.7.0` Git tag. This tag need not have a public APK. Without a baseline the plan deliberately skips release. Protect main, release tags, CI files and release scripts. Require review before code reaches main.

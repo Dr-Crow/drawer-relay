@@ -1,6 +1,7 @@
 """Offline workflow matrix for both CircleCI files. Requires PyYAML."""
 from pathlib import Path
 import re
+import hashlib
 import yaml
 
 base = {
@@ -53,10 +54,15 @@ for example in (False,True):
     jobs=workflow['jobs']
     assert jobs[:2]==['check','version-check']
     if not example:
-        assert len(jobs)==3 and set(cfg['jobs'])=={'check','version-check','sign'}
-        assert jobs[2]['sign']=={'context':'drawer-relay-sign','requires':jobs[:2],'filters':{'branches':{'only':'main'}}}
+        assert len(jobs)==4 and set(cfg['jobs'])=={'check','version-check','sign','candidate'}
+        assert jobs[2]['candidate']=={'requires':jobs[:2],'filters':{'branches':{'only':'main'}}}
+        assert jobs[3]['sign']=={'context':'drawer-relay-sign','requires':['candidate'],'filters':{'branches':{'only':'main'}}}
         assert p.read_text().count('context:')==1 and 'drawer-relay-publish' not in p.read_text()
-        assert 'checkout' not in str(cfg['jobs']['sign'])
+        signer=str(cfg['jobs']['sign'])
+        assert all('checkout' not in s for s in cfg['jobs']['sign']['steps'])
+        assert 'sha256sum -c -' in signer and 'python3 -I ci/sign_candidate.py' in signer
+        assert hashlib.sha256(Path('ci/sign_candidate.py').read_bytes()).hexdigest() in signer
+        assert 'DR_P12' not in p.read_text()
     else:
         assert len(jobs)==4
         for n,label in enumerate(['sign','publish'],2):

@@ -20,6 +20,12 @@ java -cp "$OUT/tests" local.drawerrelay.RouteTest
     -classpath "$BT/core-lambda-stubs.jar" -d "$OUT/classes" src/local/drawerrelay/*.java "$OUT/java/local/drawerrelay/R.java"
 "$BT/d8" --release --min-api 31 --lib "$PLATFORM" --output "$OUT/dex" "$OUT"/classes/local/drawerrelay/*.class
 (cd "$OUT/dex" && zip -q -0 "$OUT/base.apk" classes.dex)
+if [[ -n "${DR_BUILD_COMMIT:-}" ]]; then
+    [[ "$DR_BUILD_COMMIT" =~ ^[a-f0-9]{40}$ ]] || exit 1
+    mkdir -p "$OUT/assets"
+    printf '%s' "$DR_BUILD_COMMIT" > "$OUT/assets/drawer-relay.commit"
+    (cd "$OUT" && zip -q -0 "$OUT/base.apk" assets/drawer-relay.commit)
+fi
 "$BT/zipalign" -f 4 "$OUT/base.apk" "$OUT/aligned.apk"
 # Keep a private test identity for rebuilds in this same project only.
 umask 077
