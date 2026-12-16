@@ -3,25 +3,46 @@ from pathlib import Path
 import re
 import yaml
 
-base = dict(integration_source="github_app",event_name="push",git_repo_owner="Dr-Crow",
-            git_repo_name="drawer-relay",git_branch="main",git_tag="")
-matrix = [({},True), (dict(git_branch="feature/test"),True),
-          (dict(event_name="pull_request"),False),
-          (dict(event_name="pull_request",git_repo_owner="fork"),False),
-          (dict(git_repo_owner="fork"),False),(dict(git_repo_name="elsewhere"),False),
-          (dict(git_branch="",git_tag="v0.8.0"),False),(dict(git_branch=""),False),
-          (dict(event_name="api"),False),(dict(event_name="schedule"),False),
-          (dict(integration_source="github"),False)]
-def allows(expression,event):
-    conditions=expression.split(' and ')
-    assert len(conditions)==6
+base = {
+    "integration_source": "github_app",
+    "event.name": "push",
+    "event.github.repository.owner.login": "Dr-Crow",
+    "event.github.repository.name": "drawer-relay",
+    "git.repo_id": "1499768142",
+    "event.github.ref": "refs/heads/main",
+}
+matrix = [
+    ({}, True),
+    ({"event.github.ref": "refs/heads/feature/test"}, True),
+    ({"event.github.ref": "refs/heads/v0.8.0"}, True),
+    ({"event.github.ref": "refs/tags/v0.8.0"}, False),
+    ({"event.github.ref": "refs/pull/2/head"}, False),
+    ({"event.github.ref": ""}, False),
+    ({"event.github.ref": None}, False),
+    ({"event.github.repository.owner.login": "fork"}, False),
+    ({"event.github.repository.name": "other"}, False),
+    ({"git.repo_id": "1234"}, False),
+    ({"integration_source": "github"}, False),
+    ({"event.name": "pull_request"}, False),
+    ({"event.name": "pull_request", "event.github.repository.owner.login": "fork"}, False),
+    ({"event.name": "api"}, False),
+    ({"event.name": "schedule"}, False),
+]
+
+def allows(expression, event):
+    conditions = expression.split(" and ")
+    assert len(conditions) == len(base)
     for clause in conditions:
-        m=re.fullmatch(r'pipeline\.([a-z._]+) (==|!=) "([^"]*)"',clause)
-        assert m,clause
-        key,op,value=m.groups()
-        if (event[key.replace('.','_')]==value)!=(op=='=='):
+        m = re.fullmatch(r'pipeline\.([a-z._]+) (==|starts-with) "([^"]*)"', clause)
+        assert m, clause
+        key, op, value = m.groups()
+        actual = event[key]
+        if not isinstance(actual, str):
+            return False
+        if not (actual == value if op == "==" else actual.startswith(value)):
             return False
     return True
+
 for example in (False,True):
     p=Path('.circleci/config.yml'+('.example' if example else ''))
     cfg=yaml.safe_load(p.read_text())
@@ -43,4 +64,4 @@ for example in (False,True):
         assert jobs[2]['sign']['requires']==jobs[:2]
         assert jobs[3]['publish']['requires']==['sign']
         assert 'serial-group' in jobs[3]['publish']
-print('PASS 22 workflow cases, context separation and main-only release dependency chain')
+print(f'PASS {2*len(matrix)} workflow cases, context separation and main-only release dependency chain')
