@@ -42,6 +42,20 @@ jobs:
           root: .
           paths: [dist/plan]
 
+  sign:
+    executor: android
+    steps:
+      - run:
+          name: Verify signing environment without using credentials
+          command: |
+            set +x
+            test "$CIRCLE_BRANCH" = main
+            test "$CIRCLE_PROJECT_USERNAME/$CIRCLE_PROJECT_REPONAME" = Dr-Crow/drawer-relay
+            test -z "${CIRCLE_TAG:-}"
+            test -z "${GH_TOKEN:-}"
+            test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+            echo "Trusted main push and Android signer available"
+
 workflows:
   push:
     when: >-
@@ -54,3 +68,7 @@ workflows:
     jobs:
       - check
       - version-check
+      - sign:
+          requires: [check, version-check]
+          context: drawer-relay-sign
+          filters: {branches: {only: main}}

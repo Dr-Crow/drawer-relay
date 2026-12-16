@@ -53,8 +53,10 @@ for example in (False,True):
     jobs=workflow['jobs']
     assert jobs[:2]==['check','version-check']
     if not example:
-        assert len(jobs)==2 and set(cfg['jobs'])==set(jobs)
-        assert 'context:' not in p.read_text() and 'GH_TOKEN' not in p.read_text()
+        assert len(jobs)==3 and set(cfg['jobs'])=={'check','version-check','sign'}
+        assert jobs[2]['sign']=={'context':'drawer-relay-sign','requires':jobs[:2],'filters':{'branches':{'only':'main'}}}
+        assert p.read_text().count('context:')==1 and 'drawer-relay-publish' not in p.read_text()
+        assert 'checkout' not in str(cfg['jobs']['sign'])
     else:
         assert len(jobs)==4
         for n,label in enumerate(['sign','publish'],2):
