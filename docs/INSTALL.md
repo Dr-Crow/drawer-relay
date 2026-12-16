@@ -6,11 +6,15 @@ You need Android 12 or later. Pixel Launcher is the primary target. The regular 
 
 ## 1. Install or update
 
-Use an APK from a trusted source or [build your own](DEVELOPMENT.md). The source ZIP is for developers. It cannot be installed as an Android app.
+Use an APK from [GitHub Releases](https://github.com/Dr-Crow/drawer-relay/releases) or [build your own](DEVELOPMENT.md). See the [signing certificate and checksum instructions](../RELEASE.md#android-signing). The source ZIP is for developers. It cannot be installed as an Android app.
 
 1. Open the APK in Files. Review the Android installation prompt. If you allow this source to install apps, revoke that access afterwards.
 2. For an update, choose **Update**. Android requires a matching signing identity. If it rejects the update, keep your installed copy and verify the source and signer. Builds from a different machine usually have a different test key.
 3. Open **Drawer Relay**. Returning users can replay the wizard from **Setup and help → Setup guide**.
+
+### Moving from a test build
+
+The test-signed 0.7.0 preview cannot update directly to a production build. If you changed the fixed search provider, [restore it first](../Pixel-bottom-bar.md). Save your settings and widget placement. Uninstalling removes local app data. Install the signed release, run setup again and add the widget back. Future updates signed with the same production key can install in place.
 
 ## 2. Choose how the keyboard opens
 

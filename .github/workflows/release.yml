@@ -1,0 +1,73 @@
+name: Publish signed Android release
+on:
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: drawer-relay-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'Dr-Crow/drawer-relay' && github.ref == 'refs/heads/main' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      statuses: read
+    outputs:
+      job: ${{ steps.artifact.outputs.job }}
+      digest: ${{ steps.artifact.outputs.digest }}
+      tag: ${{ steps.artifact.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: python3 tests/verify_circle_test.py
+      - id: plan
+        run: |
+          node ci/plan.mjs
+          if test -f dist/plan/version.json; then echo "ready=yes" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.plan.outputs.ready == 'yes'
+        run: sdkmanager "build-tools;36.0.0"
+      - if: steps.plan.outputs.ready == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        id: artifact
+        run: python3 -I ci/verify_circle.py
+  publish:
+    needs: verify
+    if: needs.verify.outputs.job != '' && github.repository == 'Dr-Crow/drawer-relay' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node ci/plan.mjs
+      - run: sdkmanager "build-tools;36.0.0"
+      - name: Recheck the same artifact against the plan and the verified digest
+        env:
+          VERIFIED_JOB: ${{ needs.verify.outputs.job }}
+          VERIFIED_DIGEST: ${{ needs.verify.outputs.digest }}
+          VERIFIED_TAG: ${{ needs.verify.outputs.tag }}
+        run: python3 -I ci/verify_circle.py
+      - name: Publish on a verified main push
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERIFIED_DIGEST: ${{ needs.verify.outputs.digest }}
+          VERIFIED_TAG: ${{ needs.verify.outputs.tag }}
+        run: node ci/publish.mjs

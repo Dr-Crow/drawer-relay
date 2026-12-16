@@ -6,16 +6,17 @@ import { pathToFileURL } from "node:url";
 import { plan, preset, repo, url } from "./plan.mjs";
 
 export function verify(env, result, folder="dist/release") {
-  if (env.CIRCLE_BRANCH!=="main" || env.CIRCLE_TAG || env.DR_REPO!==repo ||
-      env.CIRCLE_PROJECT_USERNAME+"/"+env.CIRCLE_PROJECT_REPONAME!==repo ||
-      env.CIRCLE_SHA1!==result.head || !/^[0-9a-f]{40}$/.test(result.head) ||
-      !env.GH_TOKEN || env.DR_P12_BASE64 || env.DR_P12_PASSWORD)
-    throw Error("Wrong destination, branch, revision or context");
+  if (env.GITHUB_ACTIONS!=="true" || env.GITHUB_EVENT_NAME!=="push" ||
+      env.GITHUB_REF!=="refs/heads/main" || env.GITHUB_REPOSITORY!==repo ||
+      env.GITHUB_SHA!==result.head || !/^[0-9a-f]{40}$/.test(result.head) ||
+      env.VERIFIED_TAG!=="v"+result.version || !env.GITHUB_TOKEN || env.GH_TOKEN ||
+      env.DR_P12_BASE64 || env.DR_P12_PASSWORD)
+    throw Error("Wrong destination, branch, revision, version or credential");
   const file="Drawer-Relay-"+result.version+".apk";
   if (readdirSync(folder).sort().join("|")!==[file,"SHA256SUMS"].sort().join("|"))
     throw Error("Unexpected artifacts");
   const hash=createHash("sha256").update(readFileSync(folder+"/"+file)).digest("hex");
-  if (readFileSync(folder+"/SHA256SUMS","utf8")!==hash+"  "+file+"\n")
+  if (hash!==env.VERIFIED_DIGEST || readFileSync(folder+"/SHA256SUMS","utf8")!==hash+"  "+file+"\n")
     throw Error("Checksum mismatch");
   return file;
 }

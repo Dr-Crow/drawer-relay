@@ -24,7 +24,7 @@ Tap a search bar on Home and start typing in **Pixel Launcher’s own app drawer
 
 **0.7.0 preview** · Android 12 or newer · Designed for Pixel Launcher
 
-1. Open a trusted test APK or [build one locally](docs/DEVELOPMENT.md). There’s no public release yet.
+1. Download the APK from [GitHub Releases](https://github.com/Dr-Crow/drawer-relay/releases). If no APK is listed yet, [build a local preview](docs/DEVELOPMENT.md).
 2. Open **Drawer Relay** and follow **Setup guide**. Search focus is optional. The floating shortcut can stay off.
 3. Tap **Add widget** and confirm. From Home, tap the middle of the bar and type *Calculator* to check for a local app result.
 
@@ -44,7 +44,7 @@ Java and Android XML · Minimum API 31 · Target API 36 · JDK 21 · Build Tools
 bash ci/build.sh check
 ```
 
-The [developer guide](docs/DEVELOPMENT.md) covers prerequisites, tests and project structure. [CircleCI](https://app.circleci.com/pipelines/github/Dr-Crow/drawer-relay) checks pushes to every branch in this repository. Pull request events, forks and tags do not run these checks. The [release guide](RELEASE.md) explains how Conventional Commits drive semantic-release. Publishing is disabled during preview.
+The [developer guide](docs/DEVELOPMENT.md) covers prerequisites, tests and project structure. [CircleCI](https://app.circleci.com/pipelines/github/Dr-Crow/drawer-relay) checks pushes to every branch in this repository. Pull request events, forks and tags do not run these checks. The [release guide](RELEASE.md) explains how Conventional Commits drive semantic-release. On eligible pushes to main, CircleCI signs the APK and GitHub Actions verifies it before publishing the release.
 
 ## Project status
 

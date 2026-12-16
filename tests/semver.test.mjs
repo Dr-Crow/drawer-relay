@@ -54,14 +54,17 @@ test("publisher refuses wrong owner, PR branch, tag, wrong revision, keys and ta
   const p=mkdtempSync(join(tmpdir(),"relay-verify-"));
   const result={version:"0.8.0",head};
   const file="Drawer-Relay-0.8.0.apk";
-  const env={CIRCLE_BRANCH:"main",CIRCLE_SHA1:head,DR_REPO:repo,CIRCLE_PROJECT_USERNAME:"Dr-Crow",
-    CIRCLE_PROJECT_REPONAME:"drawer-relay",GH_TOKEN:"offline-fixture"};
+  const env={GITHUB_ACTIONS:"true",GITHUB_EVENT_NAME:"push",GITHUB_REF:"refs/heads/main",
+    GITHUB_SHA:head,GITHUB_REPOSITORY:repo,GITHUB_TOKEN:"offline-fixture",VERIFIED_TAG:"v0.8.0",
+    VERIFIED_DIGEST:createHash("sha256").update("fixture").digest("hex")};
   try{
     writeFileSync(join(p,file),"fixture");
     writeFileSync(join(p,"SHA256SUMS"),createHash("sha256").update("fixture").digest("hex")+"  "+file+"\n");
     assert.equal(verify(env,result,p),file);
-    for (const change of [{CIRCLE_BRANCH:"fork"},{CIRCLE_TAG:"v0.8.0"},{CIRCLE_SHA1:""},
-      {CIRCLE_PROJECT_USERNAME:"fork"},{DR_REPO:"other/repo"},{GH_TOKEN:""},{DR_P12_BASE64:"fixture"}])
+    for (const change of [{GITHUB_REF:"refs/heads/fork"},{GITHUB_REF:"refs/tags/v0.8.0"},
+      {GITHUB_SHA:""},{GITHUB_ACTIONS:"false"},{GITHUB_EVENT_NAME:"pull_request"},
+      {GITHUB_REPOSITORY:"other/repo"},{GITHUB_TOKEN:""},{GH_TOKEN:"unexpected"},
+      {VERIFIED_TAG:"v0.7.1"},{VERIFIED_DIGEST:"wrong"},{DR_P12_BASE64:"fixture"},{DR_P12_PASSWORD:"fixture"}])
         assert.throws(()=>verify({...env,...change},result,p));
     writeFileSync(join(p,file),"tampered");
     assert.throws(()=>verify(env,result,p));
