@@ -1,0 +1,95 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:id="@+id/root" android:clipToPadding="true" android:background="@color/page">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="32dp">
+        <TextView style="@style/Label" android:layout_marginStart="8dp" android:layout_marginTop="32dp"
+            android:layout_marginBottom="20dp" android:textSize="34sp" android:fontFamily="sans-serif"
+            android:accessibilityHeading="true" android:text="@string/name" />
+        <LinearLayout style="@style/Panel" android:background="@drawable/hero" android:paddingHorizontal="12dp"
+            android:paddingVertical="12dp">
+            <FrameLayout android:id="@+id/previewBox" android:layout_width="match_parent" android:layout_height="72dp"
+                android:contentDescription="@string/preview"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"
+                android:paddingHorizontal="8dp">
+                <TextView style="@style/Detail" android:layout_width="0dp" android:layout_weight="1" android:id="@+id/scopeLabel" android:text="@string/intro"
+                    android:layout_marginTop="0dp" android:layout_marginEnd="12dp"/>
+                <Button style="@style/Action" android:id="@+id/pin" android:layout_width="wrap_content" android:paddingHorizontal="20dp"
+                    android:minHeight="48dp" android:layout_marginTop="0dp" android:text="@string/pin"/>
+            </LinearLayout>
+        </LinearLayout>
+        <Button style="@style/Link" android:id="@+id/scope" android:text="@string/customize"
+            android:gravity="center" android:visibility="gone"/>
+        <TextView style="@style/Category" android:text="@string/controls"/>
+        <LinearLayout style="@style/Panel">
+            <LinearLayout style="@style/ChoiceRow" android:id="@+id/styleChoice">
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:paddingVertical="10dp">
+                    <TextView style="@style/Copy" android:layout_marginTop="0dp" android:text="@string/bar_style"/>
+                    <TextView style="@style/Detail" android:layout_marginTop="1dp" android:id="@+id/styleChoiceName"/>
+                </LinearLayout>
+                <ImageView android:id="@+id/styleChoiceGlyph" android:layout_width="116dp" android:layout_height="32dp" android:paddingHorizontal="4dp" android:background="@drawable/hero"
+                    android:scaleType="fitCenter" android:importantForAccessibility="no"/>
+                <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="12dp"
+                    android:src="@drawable/next" android:importantForAccessibility="no"/>
+            </LinearLayout>
+            <View style="@style/Rule"/>
+            <LinearLayout style="@style/ChoiceRow" android:id="@+id/iconChoice">
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:paddingVertical="10dp">
+                    <TextView style="@style/Copy" android:layout_marginTop="0dp" android:text="@string/leading"/>
+                    <TextView style="@style/Detail" android:layout_marginTop="1dp" android:id="@+id/iconChoiceName"/>
+                </LinearLayout>
+                <ImageView android:id="@+id/iconChoiceGlyph" android:layout_width="26dp" android:layout_height="26dp"
+                    android:scaleType="fitCenter" android:importantForAccessibility="no"/>
+                <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="12dp"
+                    android:src="@drawable/next" android:importantForAccessibility="no"/>
+            </LinearLayout>
+            <View style="@style/Rule"/>
+            <Switch style="@style/Row" android:id="@+id/dynamic" android:text="@string/dynamic"/>
+            <View style="@style/Rule"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+                <TextView style="@style/Copy" android:layout_width="0dp" android:layout_weight="1"
+                    android:labelFor="@+id/opacity" android:text="@string/opacity"/>
+                <TextView style="@style/Copy" android:layout_width="wrap_content" android:id="@+id/percent"
+                    android:textColor="@color/accent"/>
+            </LinearLayout>
+            <SeekBar android:id="@id/opacity" android:layout_width="match_parent" android:layout_height="48dp"
+                android:saveEnabled="false" android:min="20" android:max="100" android:progress="100"/>
+            <LinearLayout android:id="@+id/widthRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <View style="@style/Rule"/>
+                <Switch style="@style/Row" android:id="@+id/fullWidth" android:text="@string/full_width"/>
+                <TextView style="@style/Detail" android:layout_marginTop="0dp" android:layout_marginBottom="10dp"
+                    android:text="@string/spacing_hint"/>
+            </LinearLayout>
+        </LinearLayout>
+        <TextView style="@style/Category" android:text="@string/shortcuts"/>
+        <LinearLayout style="@style/Panel">
+            <Switch style="@style/Row" android:id="@+id/camera" android:text="@string/lens"/>
+            <View style="@style/Rule"/>
+            <Switch style="@style/Row" android:id="@+id/voice" android:text="@string/voice"/>
+            <TextView style="@style/Detail" android:id="@+id/shortcutStatus" android:layout_marginTop="0dp"
+                android:layout_marginBottom="4dp"/>
+            <Button style="@style/Link" android:id="@+id/shortcutHelp" android:text="@string/help"/>
+        </LinearLayout>
+        <TextView style="@style/Category" android:text="@string/behavior"/>
+        <LinearLayout style="@style/Panel">
+            <TextView style="@style/Copy" android:id="@+id/status" android:fontFamily="sans-serif-medium" android:accessibilityLiveRegion="polite"/>
+            <TextView style="@style/Detail" android:id="@+id/tip"/>
+            <Switch style="@style/Row" android:id="@+id/plain" android:visibility="gone" android:text="@string/plain"/>
+            <TextView style="@style/Detail" android:id="@+id/privacy" android:layout_marginTop="12dp" android:text="@string/privacy"/>
+            <Button style="@style/Link" android:id="@+id/access" android:text="@string/access"/>
+        </LinearLayout>
+        <TextView style="@style/Category" android:text="@string/support"/>
+        <LinearLayout style="@style/Panel">
+            <Button style="@style/Link" android:id="@+id/guide" android:text="@string/guide"/>
+            <View style="@style/Rule"/>
+            <Button style="@style/Link" android:id="@+id/diagnostics" android:text="@string/diagnostics"/>
+            <View style="@style/Rule"/>
+            <Button style="@style/Link" android:id="@+id/bottom" android:text="@string/bottom"/>
+            <View style="@style/Rule"/>
+            <Button style="@style/Link" android:id="@+id/reset" android:text="@string/reset"/>
+        </LinearLayout>
+        <TextView style="@style/Detail" android:gravity="center" android:layout_marginTop="22dp" android:text="@string/footer"/>
+    </LinearLayout>
+</ScrollView>

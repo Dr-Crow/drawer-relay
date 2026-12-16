@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="300dp" android:height="164dp" android:viewportWidth="300" android:viewportHeight="164">
+    <path android:fillColor="@color/panel" android:fillType="evenOdd" android:pathData="M47,16h206q19,0 19,19v0q0,19 -19,19h-206q-19,0 -19,-19v-0q0,-19 19,-19Z"/>
+    <path android:fillColor="@color/accent" android:fillType="evenOdd" android:pathData="M50,26a8,8 0,1 0,0.01,0M50,29a5,5 0,1 1,-0.01,0M54,40l2,-2 6,6 -2,2Z"/>
+    <path android:fillColor="@color/accent" android:fillType="evenOdd" android:pathData="M76,31h1q1,0 1,1v8q0,1 -1,1h-1q-1,0 -1,-1v-8q0,-1 1,-1Z"/>
+    <path android:fillColor="@color/accent" android:fillType="evenOdd" android:pathData="M249,31h0q4,0 4,4v0q0,4 -4,4h-0q-4,0 -4,-4v-0q0,-4 4,-4Z"/>
+    <path android:fillColor="@color/accent" android:fillType="evenOdd" android:pathData="M66,69h4q10,0 10,10v4q0,10 -10,10h-4q-10,0 -10,-10v-4q0,-10 10,-10Z"/>
+    <path android:fillColor="@color/panel" android:fillType="evenOdd" android:pathData="M107,69h4q10,0 10,10v4q0,10 -10,10h-4q-10,0 -10,-10v-4q0,-10 10,-10Z"/>
+    <path android:fillColor="@color/muted" android:fillType="evenOdd" android:pathData="M148,69h4q10,0 10,10v4q0,10 -10,10h-4q-10,0 -10,-10v-4q0,-10 10,-10Z"/>
+    <path android:fillColor="@color/accent" android:fillType="evenOdd" android:pathData="M189,69h4q10,0 10,10v4q0,10 -10,10h-4q-10,0 -10,-10v-4q0,-10 10,-10Z"/>
+    <path android:fillColor="@color/system_pill" android:fillType="evenOdd" android:pathData="M230,69h4q10,0 10,10v4q0,10 -10,10h-4q-10,0 -10,-10v-4q0,-10 10,-10Z"/>
+    <path android:fillColor="@color/muted" android:fillType="evenOdd" android:pathData="M66,110h4q10,0 10,10v4q0,10 -10,10h-4q-10,0 -10,-10v-4q0,-10 10,-10Z"/>
+    <path android:fillColor="@color/accent" android:fillType="evenOdd" android:pathData="M107,110h4q10,0 10,10v4q0,10 -10,10h-4q-10,0 -10,-10v-4q0,-10 10,-10Z"/>
+    <path android:fillColor="@color/system_pill" android:fillType="evenOdd" android:pathData="M148,110h4q10,0 10,10v4q0,10 -10,10h-4q-10,0 -10,-10v-4q0,-10 10,-10Z"/>
+    <path android:fillColor="@color/accent" android:fillType="evenOdd" android:pathData="M189,110h4q10,0 10,10v4q0,10 -10,10h-4q-10,0 -10,-10v-4q0,-10 10,-10Z"/>
+    <path android:fillColor="@color/panel" android:fillType="evenOdd" android:pathData="M230,110h4q10,0 10,10v4q0,10 -10,10h-4q-10,0 -10,-10v-4q0,-10 10,-10Z"/>
+</vector>

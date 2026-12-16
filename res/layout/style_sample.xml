@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingHorizontal="20dp"
+    android:paddingTop="4dp" android:paddingBottom="10dp"
+    android:descendantFocusability="blocksDescendants">
+    <CheckedTextView android:id="@+id/sampleName" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textColor="@color/text" android:textSize="16sp"
+        android:paddingHorizontal="6dp" android:minHeight="40dp" android:gravity="center_vertical"
+        android:checkMark="?android:attr/listChoiceIndicatorSingle" android:fontFamily="sans-serif-medium"
+        android:clickable="false" android:focusable="false" android:importantForAccessibility="no"/>
+    <FrameLayout android:id="@+id/sampleBox" android:layout_width="match_parent"
+        android:layout_height="72dp" android:background="@drawable/hero"
+        android:paddingHorizontal="10dp" android:importantForAccessibility="noHideDescendants"/>
+</LinearLayout>

@@ -1,0 +1,23 @@
+version: 2.1
+executors:
+  android:
+    docker:
+      - image: cimg/android:2026.11
+commands:
+  ensure-sdk:
+    steps:
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+jobs:
+  check:
+    executor: android
+    steps:
+      - checkout
+      - ensure-sdk
+      - run: python3 tests/check_docs.py
+      - run: bash ci/build.sh check
+      - store_artifacts:
+          path: dist/check
+workflows:
+  verify-drawer-relay:
+    jobs:
+      - check

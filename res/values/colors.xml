@@ -1,0 +1,19 @@
+<resources>
+    <color name="page">@android:color/system_neutral1_50</color>
+    <color name="text">@android:color/system_neutral1_900</color>
+    <color name="surface">@android:color/system_neutral2_100</color>
+    <color name="accent">@android:color/system_accent1_700</color>
+    <color name="icon">#006B60</color>
+    <bool name="light">true</bool>
+    <color name="pill">#FFFFFF</color>
+    <color name="panel">@android:color/system_neutral1_0</color>
+    <color name="hero">@android:color/system_accent2_100</color>
+    <color name="muted">@android:color/system_neutral2_700</color>
+    <color name="pixel_fill">#F1EEF3F0</color>
+    <color name="tonal">#384A43</color>
+    <color name="drawer_start">#F8F9F8</color>
+    <color name="drawer_mid">#FFFFFF</color>
+    <color name="drawer_end">#F8F9F8</color>
+    <color name="drawer_ink">#393B39</color>
+    <color name="system_pill">@android:color/system_accent1_100</color>
+</resources>

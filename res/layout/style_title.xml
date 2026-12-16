@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:paddingHorizontal="24dp" android:paddingTop="20dp" android:paddingBottom="8dp">
+    <TextView style="@style/Label" android:text="@string/bar_style" android:accessibilityHeading="true"/>
+    <TextView style="@style/Detail" android:text="@string/samples"/>
+</LinearLayout>

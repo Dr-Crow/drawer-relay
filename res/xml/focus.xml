@@ -1,0 +1,10 @@
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/service_info"
+    android:settingsActivity="local.drawerrelay.MainActivity"
+    android:packageNames="com.google.android.apps.nexuslauncher"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:isAccessibilityTool="false"
+    android:canRetrieveWindowContent="false"
+    android:canPerformGestures="false"
+    android:canRequestFilterKeyEvents="false"
+    android:canTakeScreenshot="false" />

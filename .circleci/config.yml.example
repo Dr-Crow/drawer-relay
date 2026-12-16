@@ -1,0 +1,59 @@
+version: 2.1
+executors:
+  android:
+    docker:
+      - image: cimg/android:2026.11
+commands:
+  ensure-sdk:
+    steps:
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+jobs:
+  check:
+    executor: android
+    steps:
+      - checkout
+      - ensure-sdk
+      - run: python3 tests/check_docs.py
+      - run: bash ci/build.sh check
+      - store_artifacts:
+          path: dist/check
+  sign:
+    executor: android
+    steps:
+      - checkout
+      - ensure-sdk
+      - run: bash ci/build.sh release
+      - store_artifacts:
+          path: dist/release
+      - persist_to_workspace:
+          root: .
+          paths:
+            - dist/release
+  publish:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - attach_workspace:
+          at: .
+      - run: sudo apt-get update -qq && sudo apt-get install -y gh python3
+      - run: bash ci/publish.sh
+workflows:
+  drawer-relay:
+    jobs:
+      - check:
+          filters:
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - sign:
+          requires: [check]
+          context: drawer-relay-sign
+          filters: &tag_only
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - publish:
+          requires: [sign]
+          context: drawer-relay-publish
+          filters: *tag_only

@@ -1,0 +1,6 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="240dp" android:minHeight="48dp" android:minResizeWidth="172dp"
+    android:targetCellWidth="5" android:targetCellHeight="1"
+    android:updatePeriodMillis="0" android:resizeMode="horizontal"
+    android:initialLayout="@layout/bar_drawer" android:previewLayout="@layout/bar_drawer"
+    android:description="@string/description" android:widgetCategory="home_screen|searchbox" />
