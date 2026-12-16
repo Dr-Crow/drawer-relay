@@ -1,12 +1,24 @@
 version: 2.1
+
+# Pair with a single GitHub App push trigger. See RELEASE.md.
 executors:
   android:
     docker:
-      - image: cimg/android:2026.11
+      - image: cimg/android:2026.11@sha256:6cae691b107d632623af599e493873be4290c198b3ab702e3941990689ce4196
+  node:
+    docker:
+      - image: cimg/node:24.24.0@sha256:e7374b23330ae94886184728a14a43c56cd1759754e0cc20db88b3fa04db07db
+
 commands:
   ensure-sdk:
     steps:
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+  release-tools:
+    steps:
+      - checkout:
+          method: full
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+
 jobs:
   check:
     executor: android
@@ -17,7 +29,28 @@ jobs:
       - run: bash ci/build.sh check
       - store_artifacts:
           path: dist/check
+  version-check:
+    executor: node
+    steps:
+      - release-tools
+      - run: node --test tests/semver.test.mjs
+      - run: node tests/core-dry-run.mjs
+      - run: node ci/plan.mjs
+      - store_artifacts:
+          path: dist/plan
+      - persist_to_workspace:
+          root: .
+          paths: [dist/plan]
+
 workflows:
-  verify-drawer-relay:
+  push:
+    when: >-
+      pipeline.integration_source == "github_app"
+      and pipeline.event.name == "push"
+      and pipeline.git.repo_owner == "Dr-Crow"
+      and pipeline.git.repo_name == "drawer-relay"
+      and pipeline.git.branch != ""
+      and pipeline.git.tag == ""
     jobs:
       - check
+      - version-check

@@ -15,7 +15,12 @@ def check(env, ver, actual=None):
         raise ValueError('Missing or invalid destination')
     if dest != env.get('CIRCLE_PROJECT_USERNAME','') + '/' + env.get('CIRCLE_PROJECT_REPONAME',''):
         raise ValueError('Wrong project')
-    if env.get('CIRCLE_TAG') != 'v' + ver or env.get('CIRCLE_BRANCH'):
+    if env.get('DR_PLANNED_VERSION'):
+        from sign import validate
+        validate(env,env.get('CIRCLE_SHA1',''))
+        if env['DR_PLANNED_VERSION']!=ver or env.get('GH_TOKEN'):
+            raise ValueError('Unexpected plan or publishing credential in signing')
+    elif env.get('CIRCLE_TAG') != 'v' + ver or env.get('CIRCLE_BRANCH'):
         raise ValueError('Require a matching release tag')
     expected = env.get('DR_PUBLIC_CERT_SHA256','')
     if not re.fullmatch('[0-9a-f]{64}', expected) or expected in PRIVATE_TEST_CERTS:

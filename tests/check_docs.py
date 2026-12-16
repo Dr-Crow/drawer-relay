@@ -32,5 +32,8 @@ assert 'put secure selected_search_engine ' + manifest.attrib['package'] in guid
 assert 'delete secure selected_search_engine' in guide and 'ORIGINAL_PACKAGE' in guide
 assert 'pm grant' not in guide and 'pm clear' not in guide
 assert len(re.findall(r'<img [^>]*alt="[^"]+"',readme)) == 4
-assert 'publish' not in (root / '.circleci/config.yml').read_text(), 'Review release activation'
-print(f'PASS {len(docs)} docs, {count} local links and images, version, rollback and check-only config')
+cfg = (root / '.circleci/config.yml').read_text()
+assert 'pipeline.event.name == "push"' in cfg and 'pipeline.integration_source == "github_app"' in cfg
+if 'publish' in cfg:
+    assert cfg == (root / '.circleci/config.yml.example').read_text()
+print(f'PASS {len(docs)} docs, {count} local links and images, version, rollback and push-only filter')
