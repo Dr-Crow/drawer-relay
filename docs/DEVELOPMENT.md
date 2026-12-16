@@ -36,3 +36,8 @@ For a fast, device-free check of widget logic with a JDK and Python, run `python
 The APK test follows the compiled receiver’s provider metadata to its XML, checks the category and initial layout, and rejects configuration activities. An Android installation and a launcher willing to bind the provider are still required.
 
 Before changing the widget receiver, package ID or signing identity, consider upgrades and the fixed-bar rollback path. Keep the release workflow inactive until the [release checklist](../RELEASE.md) is complete.
+
+
+## Release tooling
+
+See [Conventional Commits](../RELEASE.md#conventional-commits) for the version policy. With PyYAML available, run `python3 tests/check_pipeline.py` for the local push and fork matrix. Use the [offline rehearsal](../RELEASE.md#reproduce-checks-locally) to build a versioned sample.

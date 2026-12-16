@@ -1,29 +1,54 @@
-# Release plan for Drawer Relay
+# CircleCI and semantic-release
 
-The included .circleci/config.yml only builds, tests and stores a test APK with SHA256SUMS when CircleCI is connected. The tagged publication workflow in .circleci/config.yml.example remains inactive. No remote repository, CircleCI project, release key or GitHub release is configured. The command below runs locally without connecting to CircleCI or GitHub.
+[Project overview](README.md) · [Build locally](docs/DEVELOPMENT.md) · [Device checks](docs/ACCEPTANCE.md)
 
-    bash ci/build.sh check
+## Push-only project
 
-The check job builds a test APK and checksum. Run it on ordinary branches without secrets. Never distribute that automatically generated test identity as a stable public update. The public route is designed for protected vX.Y.Z tags, a dedicated signing job and a separate GitHub release job.
+Use the existing **Dr-Crow** CircleCI organization. Check the org identity before adding a project. The target is the public GitHub repository **Dr-Crow/drawer-relay**. Use the [GitHub App](https://circleci.com/docs/guides/orchestrate/github-trigger-event-options/), with access restricted to this repository where possible.
 
-### Local release rehearsal
+1. Set up one GitHub App pipeline. Both checkout and config must refer to the same repository and revision. Select `.circleci/config.yml`. Avoid automatic sample commits and duplicate OAuth pipelines.
+2. Give it one **All pushes** trigger. Do not select any pull request, fork, schedule or cross-repository trigger. Disable fork builds and fork secrets wherever those switches exist. GitHub App pipelines exclude forked PRs at the source. Review other existing triggers before enabling.
+3. The workflow also checks the integration, event, owner and repository and requires a branch with no tag. PR events, tags, API calls and schedules will not pass. A push to an in-repository branch still runs if a PR is open. A merge to main is a new trusted push, so review code before merging.
+4. Keep check jobs free of project secrets, privileged contexts and write credentials. Check branch protection, code review, read-only checkout access and the default permissions of every connected app.
+5. Verify a same-repo branch push runs one workflow and a PR event does not start a second one. Confirm no fork trigger exists. Do not enable release contexts as part of onboarding.
 
-    python3 tests/rehearse_release.py
+The active config runs the Android build, JVM tests, compiled APK checks, docs checks and semantic version tests. Test APKs are signed with temporary test identities. They are unsuitable for public updates. The plan job produces a proposed version and notes or a skip reason. No live release job exists in the active config.
 
-This copies the source into a temporary directory, generates a disposable two-day signing certificate, runs the tag-gated release build, verifies the actual certificate, and passes the staged APK and SHA256SUMS to the fake Git and GitHub CLI exercise. The test key and sample are discarded. The rehearsal uses no remote repository or GitHub authentication.
+## Conventional Commits
 
-## Before activation
+Keep each commit focused. When squash merging, choose a conventional title and include any breaking-change footer. [semantic-release](https://semantic-release.gitbook.io/semantic-release/) reads merged commit messages since the last reachable stable tag. The largest applicable version change wins.
 
-1. Choose the GitHub owner, repository, visibility and open-source license. Review use of Google branding. For a public release consider independent artwork and a distinct application ID. Changing the ID requires adjusting Java resource packages, widget configuration, tests and the optional ADB guide. Review the Accessibility disclosure, privacy policy, distribution rules and hardware tests first.
-2. Select a durable production signing key and keep an offline backup. Do not use either workspace test identity. A differently signed public build cannot upgrade this private APK. With the same package name, restore the old provider before uninstalling the private build. Increase versionCode and change versionName on each release.
-3. Protect the release tag pattern, CI config and release scripts. Require review of the tagged commit. Restrict CircleCI contexts to trusted maintainers and release tags on this one repository. Never expose contexts to forks or untrusted changes. A check inside the repository alone cannot enforce access to credentials.
-4. Both restricted contexts require DR_REPO as owner/repository and DR_PUBLIC_CERT_SHA256 as 64 lowercase hex digits. Only drawer-relay-sign uses DR_P12_BASE64 and DR_P12_PASSWORD for a single-key PKCS12 with matching store and key passwords. Only drawer-relay-publish uses GH_TOKEN with release write access for that repository. No secrets go in source, logs, caches or artifacts.
-5. Review and pin executor images and dependency versions. Verify SDK licenses and tools in the target environment. Validate both configs with the CircleCI CLI. Replace the build-only config with the release example only after approval. Use an approved test destination for the first full run. Test the actual GitHub tag checkout and restricted context behavior in CircleCI before public distribution.
+| Example after v0.7.0 | Result |
+| --- | --- |
+| `fix: restore search focus after unlock` | 0.7.1 |
+| `perf: reduce widget redraws` | 0.7.1 |
+| `feat(lens): add an optional shortcut` | 0.8.0 |
+| `feat!: change the saved profile format` or a `BREAKING CHANGE:` footer | 1.0.0 |
+| Only `docs:`, `test:`, `ci:` or `chore:` changes without a breaking change | No release |
 
-## Release behavior
+The Android build stamps a temporary source copy with the new version name, app footer and version code. The code is major × 1,000,000 + minor × 1,000 + patch, with minor and patch capped at 999. The checkout keeps its development version. No automated version commit or npm publication is needed.
 
-The check job runs the offline routing, service, icon, release and mock publication tests, compiles the APK and checks the manifest and signature. The sign job rebuilds only on a matching tag, validates the protected destination and compares the actual signer fingerprint with the approved public fingerprint. Only dist/release passes to the publishing workspace. The publish job checks the tag commit and checksum before asking the GitHub CLI to create a release with the APK and SHA256SUMS. It does not overwrite existing releases.
+## Before enabling releases
 
-## Local replay limits
+The file `.circleci/config.yml.example` is an inactive replacement template. Keep the initial project build-only until all of these checks are complete.
 
-The 0.7.0 local checks covered YAML parsing and job dependencies, shell syntax, app compilation and signing, and a separate end-to-end disposable release rehearsal with simulated Git and GitHub CLI calls. No real remote release, production signing, CircleCI schema validation, runner image or GitHub credential was tested. The Android runtime still needs the checks in [the device checklist](docs/ACCEPTANCE.md).
+- Choose a distribution license and review Google branding, the package ID, accessibility disclosure and the [fixed bar](Pixel-bottom-bar.md). Public source visibility by itself grants no open-source license.
+- Establish the reviewed 0.7.0 preview as the baseline with a single `v0.7.0` Git tag. This tag need not have a public APK. Without a baseline the plan deliberately skips release. Protect main, release tags, CI files and release scripts. Require review before code reaches main.
+- Create a durable release keystore outside Git and back it up securely. A production key cannot update the test-signed app in place. Restore the original Home provider before uninstalling any test version.
+- Restrict each CircleCI context outside the repository to this project, trusted maintainers and protected main pushes. Deny PR, fork, SSH rerun and arbitrary trigger access. Context names in YAML provide no protection on their own. Never add secrets to ordinary project environment variables or source.
+- **drawer-relay-sign** needs `DR_REPO` set to `Dr-Crow/drawer-relay`, `DR_PUBLIC_CERT_SHA256` as lowercase hex, `DR_P12_BASE64` and `DR_P12_PASSWORD` for one PKCS12 signing key. The signing job checks the project, branch, planned commit, version and certificate.
+- **drawer-relay-publish** needs the same `DR_REPO` and a repository-scoped `GH_TOKEN` for Git contents and releases. No signing key belongs here. Issue and PR comments are disabled. Review GitHub rules for tag and Git notes pushes.
+- Validate the template in CircleCI, including full history and tag checkout. Review the lockfile and restricted contexts. Rehearse on an approved test destination before activating. The publisher rechecks main, version, commit and checksum before semantic-release tags and uploads the signed APK and SHA256SUMS. If tagging succeeds but upload fails, inspect that tag and release before retrying. Never move a published tag.
+
+## Reproduce checks locally
+
+With [Android build prerequisites](docs/DEVELOPMENT.md), Git, Node 24.10+ on the 24.x line and npm, run the following from the repository root.
+
+```bash
+npm ci --ignore-scripts --no-audit --no-fund
+node --test tests/semver.test.mjs
+node tests/core-dry-run.mjs
+python3 tests/rehearse_semantic.py
+```
+
+The rehearsal creates a temporary local Git history, analyzes a sample feature, generates notes and signs an APK with a disposable certificate. It verifies the compiled version, settings footer, checksum and signer without GitHub credentials. The simulated upload in `tests/publish.py` tests the older manual-tag CLI path only. Live GitHub publication and hosted CircleCI execution require separate verification.

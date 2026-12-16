@@ -44,7 +44,7 @@ Java and Android XML · Minimum API 31 · Target API 36 · JDK 21 · Build Tools
 bash ci/build.sh check
 ```
 
-The [developer guide](docs/DEVELOPMENT.md) covers prerequisites, tests and project structure. CircleCI is configured for checks and test artifacts once connected. [Release publishing](RELEASE.md) is disabled.
+The [developer guide](docs/DEVELOPMENT.md) covers prerequisites, tests and project structure. CircleCI checks branch pushes to this repository. Forked PRs are excluded. The [release guide](RELEASE.md) explains how Conventional Commits drive semantic-release. Publishing is disabled during preview.
 
 ## Project status
 
