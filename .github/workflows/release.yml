@@ -34,7 +34,7 @@ jobs:
           node ci/plan.mjs
           if test -f dist/plan/version.json; then echo "ready=yes" >> "$GITHUB_OUTPUT"; fi
       - if: steps.plan.outputs.ready == 'yes'
-        run: sdkmanager "build-tools;36.0.0"
+        run: bash ci/ensure-build-tools.sh
       - if: steps.plan.outputs.ready == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,7 +58,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node ci/plan.mjs
-      - run: sdkmanager "build-tools;36.0.0"
+      - run: bash ci/ensure-build-tools.sh
       - name: Recheck the same artifact against the plan and the verified digest
         env:
           VERIFIED_JOB: ${{ needs.verify.outputs.job }}
