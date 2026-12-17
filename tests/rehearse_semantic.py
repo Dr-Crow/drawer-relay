@@ -61,4 +61,18 @@ with tempfile.TemporaryDirectory() as td:
     assert 'Drawer Relay 0.8.0 · Release' in run(bt/'aapt2','dump','resources',apk,capture=True).decode()
     assert fingerprint in run(bt/'apksigner','verify','--print-certs',apk,capture=True).decode()
     assert (p/'dist/release/SHA256SUMS').read_text()==hashlib.sha256(apk.read_bytes()).hexdigest()+'  '+apk.name+'\n'
+    # Re-verify the workspace in a clean process using the disposable certificate.
+    verifier=p/'ci/verify_circle.py'
+    assert verifier.read_text().count(pin)==1
+    verifier.write_text(verifier.read_text().replace(pin,fingerprint))
+    env['CIRCLE_WORKFLOW_ID']='86204d42-d37c-4469-a8a9-900608701763'
+    for override in ({'CIRCLE_SHA1':'0'*40},{'DR_RELEASE_TOKEN':'forbidden'},
+                     {'CIRCLE_BRANCH':'feature'},{'DR_P12_PASSWORD':'forbidden'}):
+        result=subprocess.run(['python3','-I','ci/verify_workspace.py'],cwd=p,
+                              env=dict(env,**override),capture_output=True)
+        assert result.returncode and not (p/'dist/verified.json').exists()
+    run('python3','-I','ci/verify_workspace.py')
+    receipt=json.loads((p/'dist/verified.json').read_text())
+    assert receipt==dict(workflow=env['CIRCLE_WORKFLOW_ID'],head=head,tag='v0.8.0',
+                         digest=hashlib.sha256(apk.read_bytes()).hexdigest())
     print('PASS synthetic feat commit, notes, signed Android 0.8.0 (8000), footer, checksum and unchanged checkout')

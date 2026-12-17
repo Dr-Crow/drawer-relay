@@ -42,7 +42,8 @@ jobs:
         run: python3 -I ci/verify_circle.py
   publish:
     needs: verify
-    if: needs.verify.outputs.job != '' && github.repository == 'Dr-Crow/drawer-relay' && github.ref == 'refs/heads/main'
+    # During cutover, Actions independently verifies the APK. Only CircleCI publishes.
+    if: vars.DRAWER_RELAY_PUBLISHER == 'actions' && needs.verify.outputs.job != '' && github.repository == 'Dr-Crow/drawer-relay' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     runs-on: ubuntu-24.04

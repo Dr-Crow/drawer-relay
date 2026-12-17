@@ -67,8 +67,38 @@ jobs:
             set +x
             echo 'c071cea6538118cba804c990a8e59759d122c9abe8cfb827bc06dc33b1805c49  ci/sign_candidate.py' | sha256sum -c -
             python3 -I ci/sign_candidate.py
+      - persist_to_workspace:
+          root: .
+          paths: [dist/release]
       - store_artifacts:
           path: dist/release
+
+  verify-release:
+    executor: android
+    steps:
+      - checkout
+      - attach_workspace:
+          at: .
+      - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
+      - run: python3 -I ci/verify_workspace.py
+      - persist_to_workspace:
+          root: .
+          paths: [dist/verified.json]
+
+  publish:
+    executor: node
+    steps:
+      - checkout:
+          method: full
+      - attach_workspace:
+          at: .
+      - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
+      - run: env -u DR_RELEASE_TOKEN npm ci --ignore-scripts --no-audit --no-fund
+      - run:
+          name: Publish verified APK and checksum
+          command: |
+            set +x
+            node ci/publish.mjs
 
 workflows:
   push:
@@ -88,4 +118,12 @@ workflows:
       - sign:
           requires: [candidate]
           context: drawer-relay-sign
+          filters: {branches: {only: main}}
+      - verify-release:
+          requires: [sign]
+          filters: {branches: {only: main}}
+      - publish:
+          requires: [verify-release]
+          context: drawer-relay-publish
+          serial-group: << pipeline.project.slug >>/android-release
           filters: {branches: {only: main}}

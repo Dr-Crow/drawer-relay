@@ -44,7 +44,7 @@ Java and Android XML · Minimum API 31 · Target API 36 · JDK 21 · Build Tools
 bash ci/build.sh check
 ```
 
-The [developer guide](docs/DEVELOPMENT.md) covers prerequisites, tests and project structure. [CircleCI](https://app.circleci.com/pipelines/github/Dr-Crow/drawer-relay) checks pushes to every branch in this repository. Pull request events, forks and tags do not run these checks. The [release guide](RELEASE.md) explains how Conventional Commits drive semantic-release. On eligible pushes to main, CircleCI signs the APK and GitHub Actions verifies it before publishing the release.
+The [developer guide](docs/DEVELOPMENT.md) covers prerequisites, tests and project structure. [CircleCI](https://app.circleci.com/pipelines/github/Dr-Crow/drawer-relay) checks pushes to every branch in this repository. Pull request events, forks and tags do not run these checks. The [release guide](RELEASE.md) explains how Conventional Commits drive semantic-release. On eligible pushes to main, CircleCI builds, signs and independently verifies the APK before publishing it to GitHub Releases.
 
 ## Project status
 

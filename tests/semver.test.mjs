@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {analyze,androidCode,repo,plan} from "../ci/plan.mjs";
-import {verify} from "../ci/publish.mjs";
+import {verify,instructions} from "../ci/publish.mjs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
@@ -54,19 +54,32 @@ test("publisher refuses wrong owner, PR branch, tag, wrong revision, keys and ta
   const p=mkdtempSync(join(tmpdir(),"relay-verify-"));
   const result={version:"0.8.0",head};
   const file="Drawer-Relay-0.8.0.apk";
-  const env={GITHUB_ACTIONS:"true",GITHUB_EVENT_NAME:"push",GITHUB_REF:"refs/heads/main",
-    GITHUB_SHA:head,GITHUB_REPOSITORY:repo,GITHUB_TOKEN:"offline-fixture",VERIFIED_TAG:"v0.8.0",
-    VERIFIED_DIGEST:createHash("sha256").update("fixture").digest("hex")};
+  const env={CIRCLECI:"true",CIRCLE_JOB:"publish",CIRCLE_BRANCH:"main",
+    CIRCLE_PROJECT_USERNAME:"Dr-Crow",CIRCLE_PROJECT_REPONAME:"drawer-relay",
+    CIRCLE_WORKFLOW_ID:"3cfb9156-d4ee-4bcd-ab23-2e33e7d72834",
+    CIRCLE_SHA1:head,DR_RELEASE_TOKEN:"offline-fixture"};
+  const receipt={workflow:env.CIRCLE_WORKFLOW_ID,head,tag:"v0.8.0",
+    digest:createHash("sha256").update("fixture").digest("hex")};
   try{
     writeFileSync(join(p,file),"fixture");
-    writeFileSync(join(p,"SHA256SUMS"),createHash("sha256").update("fixture").digest("hex")+"  "+file+"\n");
-    assert.equal(verify(env,result,p),file);
-    for (const change of [{GITHUB_REF:"refs/heads/fork"},{GITHUB_REF:"refs/tags/v0.8.0"},
-      {GITHUB_SHA:""},{GITHUB_ACTIONS:"false"},{GITHUB_EVENT_NAME:"pull_request"},
-      {GITHUB_REPOSITORY:"other/repo"},{GITHUB_TOKEN:""},{GH_TOKEN:"unexpected"},
-      {VERIFIED_TAG:"v0.7.1"},{VERIFIED_DIGEST:"wrong"},{DR_P12_BASE64:"fixture"},{DR_P12_PASSWORD:"fixture"}])
-        assert.throws(()=>verify({...env,...change},result,p));
+    writeFileSync(join(p,"SHA256SUMS"),receipt.digest+"  "+file+"\n");
+    assert.equal(verify(env,result,receipt,p),file);
+    for (const change of [{CIRCLE_BRANCH:"fork"},{CIRCLE_TAG:"v0.8.0"},{CIRCLE_SHA1:""},
+      {CIRCLECI:"false"},{CIRCLE_JOB:"check"},{CIRCLE_PULL_REQUEST:"pr"},
+      {CIRCLE_PROJECT_USERNAME:"fork"},{CIRCLE_PROJECT_REPONAME:"other"},
+      {DR_RELEASE_TOKEN:""},{GH_TOKEN:"unexpected"},{GITHUB_TOKEN:"extra"},
+      {DR_P12_BASE64:"fixture"},{DR_P12_PASSWORD:"fixture"}])
+        assert.throws(()=>verify({...env,...change},result,receipt,p));
+    for (const change of [{workflow:"other"},{head:"a".repeat(40)},{tag:"v0.7.1"},{digest:"wrong"}])
+        assert.throws(()=>verify(env,result,{...receipt,...change},p));
     writeFileSync(join(p,file),"tampered");
-    assert.throws(()=>verify(env,result,p));
+    assert.throws(()=>verify(env,result,receipt,p));
   }finally{rmSync(p,{recursive:true,force:true});}
+});
+test("release links point to the specific tagged APK, checksum and install steps",()=>{
+  const text=instructions("0.7.2");
+  for(const path of ["releases/download/v0.7.2/Drawer-Relay-0.7.2.apk",
+    "releases/download/v0.7.2/SHA256SUMS","blob/v0.7.2/docs/INSTALL.md#moving-from-a-test-build",
+    "blob/v0.7.2/RELEASE.md#android-signing"])
+    assert.ok(text.includes("https://github.com/"+repo+"/"+path+")"));
 });

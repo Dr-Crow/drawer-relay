@@ -48,15 +48,15 @@ The Android build stamps a temporary source copy with the new version name, app 
 
 ## Automatic publication
 
-[GitHub Actions](https://github.com/Dr-Crow/drawer-relay/actions/workflows/release.yml) runs on pushes to main. It computes the version independently from full Git history. Only a release-worthy commit starts artifact verification. The read-only job waits for four successful CircleCI reports from the CircleCI app on the same commit and workflow. It verifies the release APK, checksum, embedded commit, package ID, Android version and signing certificate. A separate job downloads the same artifact again and checks its digest and tag against the first job’s outputs.
+CircleCI passes the signed APK and checksum through the workflow workspace. A clean Android job without a context verifies the package, commit, version, alignment, checksum and pinned signing certificate. It records the workflow ID, revision, tag and digest in a verification receipt. The serialized publication job recomputes the release plan from full history, checks that receipt against the exact APK, and checks the remote main tip before semantic-release creates the tag, notes and [release assets](https://github.com/Dr-Crow/drawer-relay/releases).
 
-Only the publication job has `contents: write`, using GitHub’s temporary workflow token. No permanent GitHub write token belongs in CircleCI. The publisher checks the branch tip immediately before semantic-release creates the tag, notes and [release assets](https://github.com/Dr-Crow/drawer-relay/releases). The preview tag has no release APK. A test artifact from `dist/check` is unsuitable for distribution.
+Only the publish job uses the separate `drawer-relay-publish` context. Apply the same project and event restrictions as the signing context. Set `DR_RELEASE_TOKEN` to a fine-grained GitHub token for this repository with Contents read and write and the default Metadata read permission. Keep workflow, administration, issue and pull request writes disabled. Rotate before expiration and verify a release with the replacement before revoking the old token. Contexts restrict when jobs run with secrets. A token itself has repository contents access beyond releases, so retain branch protection and review changes to CI scripts carefully.
 
-Review repository writers, main and tag protections, signing policy, branding and licensing before distributing builds. Public source visibility alone grants no open-source license. Treat changes to both CI definitions and their scripts as sensitive. The old `.circleci/config.yml.example` is inactive and lacks the current signing isolation. Do not copy it into the live workflow.
+The preview tag has no release APK. Never distribute test artifacts from `dist/check`. The example and active CircleCI configurations are kept identical by tests.
 
 ## Pause and recover
 
-Disable the release workflow in GitHub Actions and cancel pending releases to pause publishing. Restrict the CircleCI signing context separately to stop signing. Keep the signing backup and all published tags. If publication fails, inspect both the release and its tag before retrying. If the tag exists, recover the verified assets for that exact commit and check their signature before attaching them. Never move a published tag or substitute a test APK.
+Block the publishing context and cancel pending releases to pause publication. Restrict the signing context separately to stop signing. Keep the signing backup and published tags. If publication fails, inspect both the release and its tag before retrying. If the tag exists, recover verified assets for that exact commit and check their signature before attaching them. Never move a published tag or substitute a test APK.
 
 ## Reproduce checks locally
 

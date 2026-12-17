@@ -53,23 +53,21 @@ for example in (False,True):
         assert allows(workflow['when'],dict(base,**changes))==result,changes
     jobs=workflow['jobs']
     assert jobs[:2]==['check','version-check']
-    if not example:
-        assert len(jobs)==4 and set(cfg['jobs'])=={'check','version-check','sign','candidate'}
-        assert jobs[2]['candidate']=={'requires':jobs[:2],'filters':{'branches':{'only':'main'}}}
-        assert jobs[3]['sign']=={'context':'drawer-relay-sign','requires':['candidate'],'filters':{'branches':{'only':'main'}}}
-        assert p.read_text().count('context:')==1 and 'drawer-relay-publish' not in p.read_text()
-        signer=str(cfg['jobs']['sign'])
-        assert all('checkout' not in s for s in cfg['jobs']['sign']['steps'])
-        assert 'sha256sum -c -' in signer and 'python3 -I ci/sign_candidate.py' in signer
-        assert hashlib.sha256(Path('ci/sign_candidate.py').read_bytes()).hexdigest() in signer
-        assert 'DR_P12' not in p.read_text()
-    else:
-        assert len(jobs)==4
-        for n,label in enumerate(['sign','publish'],2):
-            job=jobs[n][label]
-            assert job['filters']=={'branches':{'only':'main'}}
-            assert job['context']=='drawer-relay-'+label
-        assert jobs[2]['sign']['requires']==jobs[:2]
-        assert jobs[3]['publish']['requires']==['sign']
-        assert 'serial-group' in jobs[3]['publish']
+    assert p.read_text()==Path('.circleci/config.yml').read_text()
+    assert len(jobs)==6 and set(cfg['jobs'])=={'check','version-check','sign','candidate','verify-release','publish'}
+    for job,previous in zip(jobs[2:], [jobs[:2], ['candidate'], ['sign'], ['verify-release']]):
+        name,=job
+        assert job[name]['requires']==previous
+        assert job[name]['filters']=={'branches':{'only':'main'}}
+        assert job[name].get('context')==('drawer-relay-'+name if name in ('sign','publish') else None)
+    assert 'serial-group' in jobs[5]['publish']
+    assert p.read_text().count('context:')==2
+    signer=str(cfg['jobs']['sign'])
+    assert all('checkout' not in s for s in cfg['jobs']['sign']['steps'])
+    assert 'sha256sum -c -' in signer and 'python3 -I ci/sign_candidate.py' in signer
+    assert hashlib.sha256(Path('ci/sign_candidate.py').read_bytes()).hexdigest() in signer
+    assert 'DR_P12' not in p.read_text()
+    assert 'verify_workspace.py' in str(cfg['jobs']['verify-release'])
+    assert 'env -u DR_RELEASE_TOKEN npm ci --ignore-scripts' in str(cfg['jobs']['publish'])
+    assert 'node ci/publish.mjs' in str(cfg['jobs']['publish'])
 print(f'PASS {2*len(matrix)} workflow cases, context separation and main-only release dependency chain')

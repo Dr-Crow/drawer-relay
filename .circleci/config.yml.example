@@ -26,6 +26,7 @@ jobs:
       - checkout
       - ensure-sdk
       - run: python3 tests/check_docs.py
+      - run: python3 tests/candidate.py
       - run: bash ci/build.sh check
       - store_artifacts:
           path: dist/check
@@ -41,19 +42,49 @@ jobs:
       - persist_to_workspace:
           root: .
           paths: [dist/plan]
-  sign:
+
+  candidate:
     executor: android
     steps:
-      - checkout:
-          method: full
+      - checkout
       - attach_workspace:
           at: .
       - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
       - ensure-sdk
-      - run: python3 ci/sign.py
+      - run: python3 ci/candidate.py
+      - persist_to_workspace:
+          root: .
+          paths: [dist/candidate, ci/sign_candidate.py]
+  sign:
+    executor: android
+    steps:
+      - attach_workspace:
+          at: .
+      - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
+      - run:
+          name: Sign the verified candidate without a repository checkout
+          command: |
+            set +x
+            echo 'c071cea6538118cba804c990a8e59759d122c9abe8cfb827bc06dc33b1805c49  ci/sign_candidate.py' | sha256sum -c -
+            python3 -I ci/sign_candidate.py
       - persist_to_workspace:
           root: .
           paths: [dist/release]
+      - store_artifacts:
+          path: dist/release
+
+  verify-release:
+    executor: android
+    steps:
+      - checkout
+      - attach_workspace:
+          at: .
+      - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
+      - run: python3 -I ci/verify_workspace.py
+      - persist_to_workspace:
+          root: .
+          paths: [dist/verified.json]
+
   publish:
     executor: node
     steps:
@@ -62,8 +93,12 @@ jobs:
       - attach_workspace:
           at: .
       - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node ci/publish.mjs
+      - run: env -u DR_RELEASE_TOKEN npm ci --ignore-scripts --no-audit --no-fund
+      - run:
+          name: Publish verified APK and checksum
+          command: |
+            set +x
+            node ci/publish.mjs
 
 workflows:
   push:
@@ -77,12 +112,18 @@ workflows:
     jobs:
       - check
       - version-check
-      - sign:
+      - candidate:
           requires: [check, version-check]
+          filters: {branches: {only: main}}
+      - sign:
+          requires: [candidate]
           context: drawer-relay-sign
           filters: {branches: {only: main}}
-      - publish:
+      - verify-release:
           requires: [sign]
+          filters: {branches: {only: main}}
+      - publish:
+          requires: [verify-release]
           context: drawer-relay-publish
           serial-group: << pipeline.project.slug >>/android-release
           filters: {branches: {only: main}}
