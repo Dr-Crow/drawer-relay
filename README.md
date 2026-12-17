@@ -22,9 +22,9 @@ Tap a search bar on Home and start typing in **Pixel Launcher’s own app drawer
 
 ## Installation
 
-**0.7.0 preview** · Android 12 or newer · Designed for Pixel Launcher
+**[Download a signed APK](https://github.com/Dr-Crow/drawer-relay/releases/latest)** · Android 12 or newer · Designed for Pixel Launcher
 
-1. Download the APK from [GitHub Releases](https://github.com/Dr-Crow/drawer-relay/releases). If no APK is listed yet, [build a local preview](docs/DEVELOPMENT.md).
+1. Open the APK from the release assets. Coming from the 0.7.0 preview? Read the [migration steps](docs/INSTALL.md#moving-from-a-test-build) before uninstalling.
 2. Open **Drawer Relay** and follow **Setup guide**. Search focus is optional. The floating shortcut can stay off.
 3. Tap **Add widget** and confirm. From Home, tap the middle of the bar and type *Calculator* to check for a local app result.
 
@@ -48,4 +48,4 @@ The [developer guide](docs/DEVELOPMENT.md) covers prerequisites, tests and proje
 
 ## Project status
 
-Independent preview. No open-source license has been selected. Google, Pixel and Lens are trademarks of Google LLC. Drawer Relay is unaffiliated with Google.
+Independent project. No open-source license has been selected. Google, Pixel and Lens are trademarks of Google LLC. Drawer Relay is unaffiliated with Google.

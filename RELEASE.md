@@ -14,6 +14,10 @@ Use the existing **Dr-Crow** CircleCI organization. Check the org identity befor
 
 The active config runs the Android build, JVM tests, compiled APK checks, docs checks and semantic version tests. APKs under `dist/check` use temporary identities and cannot update a production install. The plan job produces a proposed version and notes or a skip reason. The preview tag `v0.7.0` is the version baseline. When the plan has no release, candidate assembly, signing and publication skip.
 
+## Protected main
+
+Push the change to a branch in this repository. Wait for both `ci/circleci: check` and `ci/circleci: version-check` from the CircleCI GitHub App. Advance main to the exact tested commit, with the current main already in its history. These checks apply to administrators too. GitHub blocks force pushes and deletion. The candidate and signing jobs run only after a push to main, so they are not pre-merge requirements.
+
 ## Android signing
 
 The candidate job compiles the proposed version without secrets. It adds the commit ID to the APK and passes only the aligned APK and signing script to the signing job. The signing job does not check out the repository. It checks the script hash pinned in `.circleci/config.yml` and verifies the package, version, commit and production certificate. It exposes only the APK and its checksum in `dist/release`. Review the script and update its pinned SHA-256 together.

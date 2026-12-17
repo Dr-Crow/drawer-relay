@@ -14,7 +14,7 @@ Use an APK from [GitHub Releases](https://github.com/Dr-Crow/drawer-relay/releas
 
 ### Moving from a test build
 
-The test-signed 0.7.0 preview cannot update directly to a production build. If you changed the fixed search provider, [restore it first](../Pixel-bottom-bar.md). Save your settings and widget placement. Uninstalling removes local app data. Install the signed release, run setup again and add the widget back. Future updates signed with the same production key can install in place.
+The settings footer shows **Test build** or **Release** on new builds. This label helps identify the build type. Verify the signing certificate to confirm authenticity. The test-signed 0.7.0 preview cannot update directly to a production build. If you changed the fixed search provider, [restore it first](../Pixel-bottom-bar.md). Save your settings and widget placement. Uninstalling removes local app data. Install the signed release, run setup again and add the widget back. Future updates signed with the same production key can install in place.
 
 ## 2. Choose how the keyboard opens
 
