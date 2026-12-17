@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as td:
     bt=Path(env['BT']) if 'BT' in env else Path(env.get('ANDROID_HOME') or env['ANDROID_SDK_ROOT'])/'build-tools/36.0.0'
     badging=run(bt/'aapt2','dump','badging',apk,capture=True).decode().splitlines()[0]
     assert "versionCode='8000'" in badging and "versionName='0.8.0'" in badging
-    assert 'Drawer Relay 0.8.0' in run(bt/'aapt2','dump','resources',apk,capture=True).decode()
+    assert 'Drawer Relay 0.8.0 · Release' in run(bt/'aapt2','dump','resources',apk,capture=True).decode()
     assert fingerprint in run(bt/'apksigner','verify','--print-certs',apk,capture=True).decode()
     assert (p/'dist/release/SHA256SUMS').read_text()==hashlib.sha256(apk.read_bytes()).hexdigest()+'  '+apk.name+'\n'
     print('PASS synthetic feat commit, notes, signed Android 0.8.0 (8000), footer, checksum and unchanged checkout')

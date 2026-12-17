@@ -49,7 +49,7 @@
     <string name="lens_none">Google Lens is unavailable. Try the icon in the Pixel drawer.</string>
     <string name="lens_confirm">Did Lens open directly?</string>
     <string name="no">Cancel</string>
-    <string name="footer">Drawer Relay 0.7.0   ·   Independent Pixel widget</string>
+    <string name="footer">Drawer Relay 0.7.0 · Test build</string>
     <string-array name="icons">
         <item>Google G</item><item>Magnifier</item><item>No icon</item>
     </string-array>

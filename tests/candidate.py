@@ -25,5 +25,6 @@ with TemporaryDirectory() as temp:
         shutil.copyfile(item, p/item)
     stamp(p, plan)
     assert 'versionCode="7001"' in (p/'AndroidManifest.xml').read_text()
-    assert 'Drawer Relay 0.7.1' in (p/'res/values/strings.xml').read_text()
+    assert 'Drawer Relay 0.7.1 · Release' in (p/'res/values/strings.xml').read_text()
+    assert '· Test build' in Path('res/values/strings.xml').read_text()
 print('PASS credential-free candidate, stamp and rejection cases')
