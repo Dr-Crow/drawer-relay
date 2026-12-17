@@ -27,6 +27,7 @@ jobs:
       - ensure-sdk
       - run: python3 tests/check_docs.py
       - run: python3 tests/candidate.py
+      - run: python3 tests/release_gate_test.py
       - run: bash ci/build.sh check
       - store_artifacts:
           path: dist/check
@@ -36,6 +37,7 @@ jobs:
       - release-tools
       - run: node --test tests/semver.test.mjs
       - run: node tests/core-dry-run.mjs
+      - run: node tests/publishers.mjs
       - run: node ci/plan.mjs
       - store_artifacts:
           path: dist/plan
@@ -93,12 +95,22 @@ jobs:
       - attach_workspace:
           at: .
       - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
+      - run: if [ "$(cat ci/publisher)" = actions ]; then circleci-agent step halt; fi
       - run: env -u DR_RELEASE_TOKEN npm ci --ignore-scripts --no-audit --no-fund
       - run:
           name: Publish verified APK and checksum
           command: |
             set +x
             node ci/publish.mjs
+
+  confirm-release:
+    executor: android
+    steps:
+      - checkout
+      - attach_workspace:
+          at: .
+      - run: if [ -f dist/plan/skip ] || [ "$(cat ci/publisher)" = actions ]; then circleci-agent step halt; fi
+      - run: python3 -I ci/release_gate.py
 
 workflows:
   push:
@@ -126,4 +138,7 @@ workflows:
           requires: [verify-release]
           context: drawer-relay-publish
           serial-group: << pipeline.project.slug >>/android-release
+          filters: {branches: {only: main}}
+      - confirm-release:
+          requires: [publish]
           filters: {branches: {only: main}}

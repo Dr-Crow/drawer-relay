@@ -36,6 +36,7 @@ def main():
                    digest=sha256(apk.read_bytes()).hexdigest())
     with Path('dist/verified.json').open('x') as out:
         json.dump(receipt, out)
+    print('Verified build', json.dumps(receipt, sort_keys=True))
     print('Verified signer, package, commit, version, alignment and checksum')
 
 if __name__ == '__main__':

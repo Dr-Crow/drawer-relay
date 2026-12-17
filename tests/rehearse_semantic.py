@@ -75,4 +75,5 @@ with tempfile.TemporaryDirectory() as td:
     receipt=json.loads((p/'dist/verified.json').read_text())
     assert receipt==dict(workflow=env['CIRCLE_WORKFLOW_ID'],head=head,tag='v0.8.0',
                          digest=hashlib.sha256(apk.read_bytes()).hexdigest())
+    run('python3','-I','tests/release_gate_test.py','--signed-fixture')
     print('PASS synthetic feat commit, notes, signed Android 0.8.0 (8000), footer, checksum and unchanged checkout')

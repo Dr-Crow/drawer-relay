@@ -15,6 +15,7 @@ jobs:
       contents: read
       statuses: read
     outputs:
+      publisher: ${{ steps.plan.outputs.publisher }}
       job: ${{ steps.artifact.outputs.job }}
       digest: ${{ steps.artifact.outputs.digest }}
       tag: ${{ steps.artifact.outputs.tag }}
@@ -31,6 +32,9 @@ jobs:
       - run: python3 tests/verify_circle_test.py
       - id: plan
         run: |
+          mode="$(cat ci/publisher)"
+          case "$mode" in circleci|actions) ;; *) exit 1 ;; esac
+          echo "publisher=$mode" >> "$GITHUB_OUTPUT"
           node ci/plan.mjs
           if test -f dist/plan/version.json; then echo "ready=yes" >> "$GITHUB_OUTPUT"; fi
       - if: steps.plan.outputs.ready == 'yes'
@@ -42,8 +46,8 @@ jobs:
         run: python3 -I ci/verify_circle.py
   publish:
     needs: verify
-    # During cutover, Actions independently verifies the APK. Only CircleCI publishes.
-    if: vars.DRAWER_RELAY_PUBLISHER == 'actions' && needs.verify.outputs.job != '' && github.repository == 'Dr-Crow/drawer-relay' && github.ref == 'refs/heads/main'
+    # Both providers select exactly one publisher from the same commit.
+    if: needs.verify.outputs.publisher == 'actions' && needs.verify.outputs.job != '' && github.repository == 'Dr-Crow/drawer-relay' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -71,4 +75,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           VERIFIED_DIGEST: ${{ needs.verify.outputs.digest }}
           VERIFIED_TAG: ${{ needs.verify.outputs.tag }}
-        run: node ci/publish.mjs
+        run: node ci/publish-actions.mjs
+      - name: Compare public assets with the verified files
+        env:
+          VERIFIED_DIGEST: ${{ needs.verify.outputs.digest }}
+          VERIFIED_TAG: ${{ needs.verify.outputs.tag }}
+        run: python3 -I ci/release_gate.py

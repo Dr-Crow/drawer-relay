@@ -50,8 +50,17 @@ export async function plan() {
   return await analyze(commits,tag.slice(1),head) || {skip:"No release-worthy changes."};
 }
 
+// A retried publish can see a tag left behind before the assets were uploaded.
+export function checkRetry(result, env) {
+  if (!result.skip || (env.CIRCLE_BRANCH!=="main" && env.GITHUB_REF!=="refs/heads/main")) return;
+  const tag=latestTag();
+  if (tag && git("rev-parse",tag+"^{commit}")===git("rev-parse","HEAD"))
+    throw Error("HEAD already has "+tag+". Verify its release and assets with ci/recover_release.py before continuing.");
+}
+
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const result=await plan();
+  checkRetry(result,process.env);
   mkdirSync("dist/plan",{recursive:true});
   if (result.skip) {
     writeFileSync("dist/plan/skip",result.skip+"\n");

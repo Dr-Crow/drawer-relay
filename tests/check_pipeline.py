@@ -54,8 +54,8 @@ for example in (False,True):
     jobs=workflow['jobs']
     assert jobs[:2]==['check','version-check']
     assert p.read_text()==Path('.circleci/config.yml').read_text()
-    assert len(jobs)==6 and set(cfg['jobs'])=={'check','version-check','sign','candidate','verify-release','publish'}
-    for job,previous in zip(jobs[2:], [jobs[:2], ['candidate'], ['sign'], ['verify-release']]):
+    assert len(jobs)==7 and set(cfg['jobs'])=={'check','version-check','sign','candidate','verify-release','publish','confirm-release'}
+    for job,previous in zip(jobs[2:], [jobs[:2], ['candidate'], ['sign'], ['verify-release'], ['publish']]):
         name,=job
         assert job[name]['requires']==previous
         assert job[name]['filters']=={'branches':{'only':'main'}}
@@ -70,4 +70,15 @@ for example in (False,True):
     assert 'verify_workspace.py' in str(cfg['jobs']['verify-release'])
     assert 'env -u DR_RELEASE_TOKEN npm ci --ignore-scripts' in str(cfg['jobs']['publish'])
     assert 'node ci/publish.mjs' in str(cfg['jobs']['publish'])
+    assert 'cat ci/publisher' in str(cfg['jobs']['publish'])
+    assert 'python3 -I ci/release_gate.py' in str(cfg['jobs']['confirm-release'])
+    assert 'context' not in jobs[-1]['confirm-release']
+assert Path('ci/publisher').read_text() in ('circleci\n','actions\n')
+actions=yaml.safe_load(Path('.github/workflows/release.yml').read_text())['jobs']
+assert "needs.verify.outputs.publisher == 'actions'" in actions['publish']['if']
+assert 'cat ci/publisher' in str(actions['verify']['steps'])
+assert 'GITHUB_TOKEN' in actions['publish']['steps'][-2]['env']
+assert actions['publish']['steps'][-2]['run']=='node ci/publish-actions.mjs'
+assert actions['publish']['steps'][-1]['run']=='python3 -I ci/release_gate.py'
+assert 'DR_RELEASE_TOKEN' not in str(actions)
 print(f'PASS {2*len(matrix)} workflow cases, context separation and main-only release dependency chain')

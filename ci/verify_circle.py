@@ -90,6 +90,7 @@ def main():
     else:
         with open(e['GITHUB_OUTPUT'],'a') as f:
             print('job='+job,'digest='+digest,'tag=v'+plan['version'],sep='\n',file=f)
+    print('Verified build', head, 'v'+plan['version'], digest)
     print('Verified CircleCI reports, signing certificate, version, commit and checksum')
 
 
