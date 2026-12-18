@@ -10,6 +10,6 @@ Android treats Accessibility as sensitive because it can allow system actions. O
 
 ## Who handles results?
 
-Pixel Launcher decides what to show, including whether an unlocked Private Space app appears. Drawer Relay cannot unlock a profile. The selected launcher or search provider may offer online results. Google and Lens handle their own microphone, camera, network requests and data policies when you use those shortcuts.
+Pixel Launcher decides what to show, including whether an unlocked Private Space app appears. Drawer Relay cannot unlock a profile. The selected launcher or search provider may offer online results. For the direct Lens shortcut, a private Drawer Relay activity starts Lens for a result so Google can identify the caller. Drawer Relay discards any returned data. Google and Lens handle their own microphone, camera, network requests and data policies when you use those shortcuts.
 
 When reporting a problem, describe the behavior. Omit app names from private profiles, personal queries, device identifiers, account details and unredacted screenshots.

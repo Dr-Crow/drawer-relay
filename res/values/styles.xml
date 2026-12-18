@@ -1,4 +1,7 @@
 <resources>
+    <style name="LensTheme" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowDisablePreview">true</item>
+    </style>
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowLightStatusBar">@bool/light</item>

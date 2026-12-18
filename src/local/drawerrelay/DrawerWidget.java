@@ -38,7 +38,8 @@ public final class DrawerWidget extends AppWidgetProvider {
         }
         views.setViewVisibility(R.id.lens, lens == null ? View.GONE : View.VISIBLE);
         if (lens != null) {
-            views.setOnClickPendingIntent(R.id.lens, PendingIntent.getActivity(c, mode, lens, FLAGS));
+            views.setOnClickPendingIntent(R.id.lens, PendingIntent.getActivity(c, mode,
+                    lens.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), FLAGS));
             views.setImageViewResource(R.id.lens, bar.lensIcon);
             views.setContentDescription(R.id.lens, c.getString(mode == Lens.GOOGLE_APP ?
                     R.string.google_open : R.string.lens_open));
