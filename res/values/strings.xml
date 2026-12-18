@@ -67,7 +67,7 @@
     <string name="support">Setup and help</string>
     <string name="guide">Setup guide</string>
     <string name="diagnostics">Check compatibility</string>
-    <string name="bottom">About the fixed Home bar</string>
+    <string name="bottom">Fixed bottom bar</string>
     <string name="reset">Reset widget settings</string>
     <string name="customize">Choose a widget</string>
     <string name="relink">Use shared settings</string>
@@ -86,13 +86,13 @@
     <string name="typing_note">Drawer Relay uses the All Apps action when you tap the bar. It can’t read your screen or typing. You can skip this step and tap the search field yourself.</string>
     <string name="placement">Add your search bar</string>
     <string name="placement_desc">Confirm placement on Home, then hold the widget to resize it. Your original bottom bar stays in place.</string>
-    <string name="placed_desc">You already have a widget. Tap its center on Home and try typing an app name. Touch and hold the widget to resize it.</string>
+    <string name="placed_desc">Tap the center of the bar on Home and type an app name. Only a manually placed widget can be resized.</string>
     <string name="placed_title">Your widget is on Home</string>
     <string name="placed">Widget detected</string>
     <string name="pixel_ok">Pixel Launcher detected</string>
     <string name="other_ok">Standard drawer action detected</string>
     <string name="other_tip">This launcher offers the standard drawer shortcut. Keyboard focus and private apps depend on the launcher. Search focus is for Pixel Launcher.</string>
-    <string name="normal_note">Keep your current search engine. No ADB needed.</string>
+    <string name="normal_note">The regular widget works with your current provider. On Pixel Launcher, see step 3 for the fixed bar.</string>
     <string name="test_note">Try opening Calculator from Home.</string>
     <string name="no_launcher">This Home app does not advertise a compatible drawer. Open the launcher settings or use its normal gesture.</string>
     <string name="open_home">Home app settings</string>
@@ -104,7 +104,6 @@
     <string name="reset_body">Restore shared appearance and shortcuts? Individually customized widgets and Android Accessibility settings stay unchanged.</string>
     <string name="relink_body">Replace this widget’s custom appearance and shortcuts with the shared settings?</string>
     <string name="reset_ok">Reset</string>
-    <string name="dock_help">The widget works without ADB. For the fixed bar, check Settings → Apps → Default apps → Default search engine app. If Drawer Relay is absent, keep using the regular widget. An optional ADB experiment and rollback steps are in the download guide. Restore your previous provider before uninstalling if you changed it.</string>
     <string name="drawer_label">Drawer</string>
     <string name="focus_label">Search focus</string>
     <string name="present">Available</string>

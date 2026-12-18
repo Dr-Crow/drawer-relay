@@ -220,7 +220,8 @@ stubs = {
       }
     """,
     'local.drawerrelay.MainActivity extends android.content.Context': """
-        public int homeRequests,accessRequests,pinRequests;
+        public int homeRequests,accessRequests,pinRequests,dockRequests;
+        public void dockGuide(){dockRequests++;}
         public int[] ids=new int[0];
         public int[] widgets(){return ids;}
         public void insets(android.view.View root){}
@@ -235,7 +236,7 @@ stubs = {
     'local.drawerrelay.R': """
        static class layout {static int bar=1,bar_pixel=16,bar_drawer=21,guide=40;}
        static class style {static int AppTheme=1;}
-       static class id {static int tap=2,lens=3,hint=4,mic=13,lead=14,frame=17,backdrop=25,guideRoot=50,skip=51,previous=52,progress=53,stage=54,art=55,secondary=56,guideTitle=57,guideBody=58,guideStatus=59,guideNote=60,primary=61,access=62,pin=63;}
+       static class id {static int tap=2,lens=3,hint=4,mic=13,lead=14,frame=17,backdrop=25,guideRoot=50,skip=51,previous=52,progress=53,stage=54,art=55,secondary=56,guideTitle=57,guideBody=58,guideStatus=59,guideNote=60,primary=61,access=62,pin=63,dockGuide=64;}
        static class string {static int name=5,setup=6,google_open=7,lens_open=8,focus_failed=9,open=10,caption=16,unavailable=50,pixel_ok=51,other_ok=52,step=53,welcome=54,welcome_desc=55,normal_note=56,no_launcher=57,next=58,open_home=59,typing=60,other_tip=61,active=62,typing_desc=63,ready=64,missing=65,focus_off=66,typing_note=67,access=68,later=69,drawer_label=70,placed_title=71,placement=72,placed_desc=73,placement_desc=74,placed=75,check_note=76,test_note=77,manual_pin=78,finish=79,pin=80,add_later=81;}
        static class drawable {static int search=11,lens=12,g=15,gradient_g=18,tonal_search=19,tonal_lens=20,drawer_search=22,drawer_lens=23,hidden=24,system_pill=26,drawer_pill=27,pixel_pill=28,pill=29,guide_apps=50,guide_keys=51,guide_place=52;}
     """,
@@ -414,10 +415,13 @@ stubs = {
         assert wizard.step==0 && ui.control(R.id.guideStatus).label==R.string.pixel_ok;
         ui.control(R.id.primary).performClick();
         assert wizard.step==1 && ui.control(R.id.primary).label==R.string.access;
+        assert ui.control(R.id.dockGuide).visibility==8;
         ui.control(R.id.primary).performClick();
         assert owner.accessRequests==1 && owner.pinRequests==0 && wizard.step==1;
         ui.control(R.id.secondary).performClick();
         assert wizard.step==2 && ui.control(R.id.primary).label==R.string.pin;
+        ui.control(R.id.dockGuide).performClick();
+        assert owner.dockRequests==1 && owner.pinRequests==0 && wizard.step==2;
         ui.control(R.id.previous).performClick();
         assert wizard.step==1;
         ui.control(R.id.secondary).performClick();
@@ -427,6 +431,13 @@ stubs = {
         wizard.open(2);
         ui=android.app.Dialog.shown;
         assert ui.control(R.id.primary).label==R.string.finish && ui.control(R.id.secondary).visibility==8;
+        ui.control(R.id.dockGuide).performClick();
+        assert owner.dockRequests==2 && owner.pinRequests==1;
+        owner.pm.home="other.launcher";
+        wizard.refresh();
+        assert ui.control(R.id.dockGuide).visibility==8;
+        owner.pm.home="com.google.android.apps.nexuslauncher";
+        wizard.refresh();
         ui.control(R.id.primary).performClick();
         assert owner.pinRequests==1 && wizard.step==-1;
         owner.pm.home=null;

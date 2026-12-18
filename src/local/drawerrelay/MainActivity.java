@@ -47,6 +47,30 @@ public final class MainActivity extends Activity implements Profiles.Editor {
                 .setPositiveButton(R.string.close,null).show();
     }
 
+    void dockGuide() {
+        View guide = getLayoutInflater().inflate(R.layout.dock_guide, null);
+        android.app.role.RoleManager roles = getSystemService(android.app.role.RoleManager.class);
+        String role = "android.app.role.SEARCH_ENGINE";
+        boolean available = roles != null && roles.isRoleAvailable(role);
+        boolean selected = available && roles.isRoleHeld(role);
+        if (selected || !available || !new Pixel(this).isPixel) {
+            ((TextView)guide.findViewById(R.id.dockIntro)).setText(
+                    selected ? R.string.dock_status : R.string.dock_unavailable);
+            guide.findViewById(R.id.dockSetup).setVisibility(View.GONE);
+            if (!selected) guide.findViewById(R.id.dockVerify).setVisibility(View.GONE);
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.bottom).setView(guide)
+                .setPositiveButton(R.string.close, null)
+                .setNeutralButton(R.string.default_apps, (d, i) -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS));
+                    } catch (ActivityNotFoundException | SecurityException ignored) {
+                        Toast.makeText(this, R.string.dock_intro, Toast.LENGTH_LONG).show();
+                    }
+                }).show();
+    }
+
     private void check() {
         Pixel p = new Pixel(this);
         boolean lens = Lens.suggest(this,Lens.selected(this),0) != Lens.HIDDEN;
@@ -134,7 +158,7 @@ public final class MainActivity extends Activity implements Profiles.Editor {
         findViewById(R.id.guide).setOnClickListener(v -> setup.open(0));
         findViewById(R.id.scope).setOnClickListener(v -> editWidgets());
         findViewById(R.id.diagnostics).setOnClickListener(v -> check());
-        findViewById(R.id.bottom).setOnClickListener(v -> info(R.string.bottom,getString(R.string.dock_help)));
+        findViewById(R.id.bottom).setOnClickListener(v -> dockGuide());
         findViewById(R.id.reset).setOnClickListener(v -> reset());
         dynamic = findViewById(R.id.dynamic);
         dynamic.setOnCheckedChangeListener((v,on)->{

@@ -32,7 +32,7 @@ Choose **Add widget**. If the system doesn’t offer placement, hold an empty ar
 
 Tap the center from Home and search for an installed app. Compare with swiping up into the drawer. If you use Private Space, compare the same app with the space unlocked and locked. Your launcher controls which results appear.
 
-**Want only the fixed bar?** Keep the ordinary widget until it works. Then follow the [bottom-bar test](../Pixel-bottom-bar.md).
+**Want only the fixed bar?** Follow the [fixed-bar guide](../Pixel-bottom-bar.md) or choose **Fixed bottom bar** in step 3 of the setup guide. If you also placed a regular widget, keep it until you verify the dock.
 
 ## Troubleshooting
 

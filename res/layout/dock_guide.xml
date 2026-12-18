@@ -1,0 +1,25 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingHorizontal="22dp" android:paddingVertical="12dp">
+        <TextView style="@style/Copy" android:id="@+id/dockIntro" android:text="@string/dock_intro"/>
+        <LinearLayout android:id="@+id/dockSetup" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/DockHeading" android:text="@string/dock_check"/>
+            <TextView style="@style/Copy" android:text="@string/dock_safety"/>
+            <TextView style="@style/Command" android:text="@string/adb_checks"/>
+            <TextView style="@style/Copy" android:text="@string/dock_check_note"/>
+            <TextView style="@style/DockHeading" android:text="@string/dock_enable"/>
+            <TextView style="@style/Command" android:text="@string/adb_enable"/>
+        </LinearLayout>
+        <TextView style="@style/Copy" android:id="@+id/dockVerify" android:text="@string/dock_verify"/>
+        <TextView style="@style/DockHeading" android:text="@string/dock_restore"/>
+        <TextView style="@style/Copy" android:text="@string/dock_restore_note"/>
+        <TextView style="@style/Command" android:text="@string/adb_restore"/>
+        <TextView style="@style/Copy" android:text="@string/dock_null"/>
+        <TextView style="@style/Command" android:text="@string/adb_unset"/>
+        <TextView style="@style/Copy" android:text="@string/dock_google"/>
+        <TextView style="@style/Command" android:text="@string/adb_google"/>
+        <TextView style="@style/Copy" android:text="@string/dock_finish"/>
+    </LinearLayout>
+</ScrollView>
