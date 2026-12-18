@@ -62,6 +62,9 @@ final class SetupGuide {
         previous.setVisibility(step == 0 ? View.GONE : View.VISIBLE);
         View secondary = dialog.findViewById(R.id.secondary);
         secondary.setVisibility(View.GONE);
+        View dock = dialog.findViewById(R.id.dockGuide);
+        dock.setVisibility(step == 2 && pixel.isPixel ? View.VISIBLE : View.GONE);
+        dock.setOnClickListener(v -> owner.dockGuide());
         if (step == 0) {
             label(R.id.guideTitle,R.string.welcome);
             label(R.id.guideBody,R.string.welcome_desc);

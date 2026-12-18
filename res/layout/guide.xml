@@ -22,6 +22,8 @@
         <Space android:layout_width="match_parent" android:layout_height="12dp" android:layout_weight="1"/>
         <Button style="@style/Action" android:id="@+id/primary"/>
         <Button style="@style/Link" android:id="@+id/secondary" android:gravity="center"/>
+        <Button style="@style/Link" android:id="@+id/dockGuide" android:text="@string/bottom"
+            android:gravity="center" android:visibility="gone"/>
         <Button style="@style/Link" android:id="@+id/previous" android:text="@string/back" android:gravity="center"/>
     </LinearLayout>
 </ScrollView>

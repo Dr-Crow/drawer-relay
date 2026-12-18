@@ -76,6 +76,8 @@ print('PASS Pixel and classic layouts, control targets and gradient')
 
 d = dump('xmltree','--file','res/layout/bar_drawer.xml')
 assert d.count('clickable(')==3 and '52.000000dp' in d and '24.000000dp' in d
+assert b'com.google.android.googlequicksearchbox.action.CLASSIC_GSA_VOICE_SEARCH' in data
+assert b'com.google.android.googlequicksearchbox.category.SEARCH_WIDGET' in data
 assert b'android.speech.extra.LANGUAGE_MODEL' in data and b'web_search' in data
 assert 'CheckedTextView' in dump('xmltree','--file','res/layout/choice.xml')
 from pathlib import Path
@@ -84,7 +86,7 @@ ids = lambda n: {a.get(android+'id','').split('/')[-1] for a in ET.parse('res/la
 main_ids = ids('main')
 assert {'shortcutHelp','shortcutStatus','iconChoice','styleChoice','styleChoiceGlyph','iconChoiceGlyph','widthRow','previewBox'} <= main_ids
 source=Path('src/local/drawerrelay/MainActivity.java').read_text()
-assert set(re.findall(r'R\.id\.(\w+)',source)) <= main_ids|ids('bar_drawer')
+assert set(re.findall(r'R\.id\.(\w+)',source)) <= main_ids|ids('bar_drawer')|ids('dock_guide')
 for name in ('bar_drawer','bar_pixel','bar'):
     assert {'lead','mic','lens','hint','tap','backdrop'} <= ids(name)
 for variant in ('values','values-night'):
@@ -114,6 +116,11 @@ print('PASS simple shortcut labels and shared frame ID')
 
 guide = Path('src/local/drawerrelay/SetupGuide.java').read_text()
 assert set(re.findall(r'R\.id\.(\w+)',guide)) <= ids('guide')|main_ids
+assert {'dockIntro','dockSetup'} <= ids('dock_guide')
+assert 'dockGuide' in ids('guide')
+xml = ET.parse('res/layout/dock_guide.xml')
+assert [el.get(android+'text') for el in xml.iter('TextView') if el.get('style')=='@style/Command'] == [
+    '@string/adb_'+key for key in ('checks','enable','restore','unset','google')]
 assert {'guideStatus','guideBody','guideTitle','primary','previous','skip','secondary','art'} <= ids('guide')
 for kind in ('apps','keys','place'):
     assert 'E: vector' in dump('xmltree','--file','res/drawable/guide_'+kind+'.xml')

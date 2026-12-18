@@ -77,7 +77,7 @@ stubs = {
     """,
     'android.content.pm.PackageManager': """
       public static final int PERMISSION_GRANTED=0,MATCH_DEFAULT_ONLY=65536;
-      public boolean voice=true;
+      public boolean voice=true,classicVoice=false;
       public int focus,drawer,lens;
       public String home="com.google.android.apps.nexuslauncher", failure="";
       public ActivityInfo lookup(android.content.Intent i){
@@ -96,6 +96,10 @@ stubs = {
          }
          if(i.pkg.equals("com.google.ar.lens"))return (lens==1 || lens==5) && "main".equals(i.action)?a:null;
          if(!i.pkg.equals("com.google.android.googlequicksearchbox"))throw new AssertionError(i.pkg);
+         if("com.google.android.googlequicksearchbox.action.CLASSIC_GSA_VOICE_SEARCH".equals(i.action)){
+             assert "com.google.android.googlequicksearchbox.category.SEARCH_WIDGET".equals(i.category);
+             return classicVoice?a:null;
+         }
          if("voice".equals(i.action))return voice && i.webOnly && "web_search".equals(i.model)?a:null;
          return (lens==4 && "main".equals(i.action)) || ((lens==2 || lens==5) && "googleapp://lens".equals(i.uri)) ||
                 ((lens==3 || lens==5) && "google://lens".equals(i.uri))?a:null;
@@ -216,7 +220,8 @@ stubs = {
       }
     """,
     'local.drawerrelay.MainActivity extends android.content.Context': """
-        public int homeRequests,accessRequests,pinRequests;
+        public int homeRequests,accessRequests,pinRequests,dockRequests;
+        public void dockGuide(){dockRequests++;}
         public int[] ids=new int[0];
         public int[] widgets(){return ids;}
         public void insets(android.view.View root){}
@@ -231,7 +236,7 @@ stubs = {
     'local.drawerrelay.R': """
        static class layout {static int bar=1,bar_pixel=16,bar_drawer=21,guide=40;}
        static class style {static int AppTheme=1;}
-       static class id {static int tap=2,lens=3,hint=4,mic=13,lead=14,frame=17,backdrop=25,guideRoot=50,skip=51,previous=52,progress=53,stage=54,art=55,secondary=56,guideTitle=57,guideBody=58,guideStatus=59,guideNote=60,primary=61,access=62,pin=63;}
+       static class id {static int tap=2,lens=3,hint=4,mic=13,lead=14,frame=17,backdrop=25,guideRoot=50,skip=51,previous=52,progress=53,stage=54,art=55,secondary=56,guideTitle=57,guideBody=58,guideStatus=59,guideNote=60,primary=61,access=62,pin=63,dockGuide=64;}
        static class string {static int name=5,setup=6,google_open=7,lens_open=8,focus_failed=9,open=10,caption=16,unavailable=50,pixel_ok=51,other_ok=52,step=53,welcome=54,welcome_desc=55,normal_note=56,no_launcher=57,next=58,open_home=59,typing=60,other_tip=61,active=62,typing_desc=63,ready=64,missing=65,focus_off=66,typing_note=67,access=68,later=69,drawer_label=70,placed_title=71,placement=72,placed_desc=73,placement_desc=74,placed=75,check_note=76,test_note=77,manual_pin=78,finish=79,pin=80,add_later=81;}
        static class drawable {static int search=11,lens=12,g=15,gradient_g=18,tonal_search=19,tonal_lens=20,drawer_search=22,drawer_lens=23,hidden=24,system_pill=26,drawer_pill=27,pixel_pill=28,pill=29,guide_apps=50,guide_keys=51,guide_place=52;}
     """,
@@ -265,7 +270,7 @@ stubs = {
             assert expected.equals(button.target.action);
             assert button.target.uri==null;
           }
-          boolean lensExpected=ok && l>0 && (mode==(l==2?3:l==3?2:l));
+          boolean lensExpected=ok && ((l>=1 && l<=3 && mode>=1 && mode<=3) || (l==4 && mode==4));
           assert (camera!=null)==lensExpected;
           assert m.last.visibility.get(R.id.lens)==(lensExpected?0:8);
           assert m.last.visibility.get(R.id.lead)==(icon==2?8:0);
@@ -283,7 +288,7 @@ stubs = {
           assert m.last.side==((style==1 || style==3)?17:0);
           if(lensExpected)assert m.last.image.get(R.id.lens)==(mode==Lens.GOOGLE_APP?search:cameraIcon);
           if(lensExpected){
-            assert camera.code==mode;
+            assert camera.code==(l==2?3:l==3?2:l);
             assert camera.target.component.pkg.equals(l==1?"com.google.ar.lens":"com.google.android.googlequicksearchbox");
             assert (l==1 || l==4) ? camera.target.uri==null :
               (l==2?"googleapp://lens":"google://lens").equals(camera.target.uri);
@@ -293,15 +298,47 @@ stubs = {
         var all=new android.content.Context();
         all.pm.lens=5;
         assert Lens.remembered(all)==Lens.LINK;
-        Lens.select(all,Lens.OLD_LINK);
+        all.pm.drawer=1; all.pm.classicVoice=true;
+        all.sp.edit().putInt("shortcut",Lens.LINK).putBoolean("mic",true).apply();
+        var manager=new android.appwidget.AppWidgetManager();
+        var provider=new DrawerWidget();
+        provider.onUpdate(all,manager,new int[]{21,22});
+        var dock=manager.perId.get(21);
+        assert dock.actions.get(R.id.lens).target.uri.equals("google://lens");
+        assert dock.actions.get(R.id.mic).target.action.endsWith(".CLASSIC_GSA_VOICE_SEARCH");
+        assert !dock.actions.get(R.id.mic).target.webOnly;
+        all.sp.edit().putInt("voiceMode",Lens.WEB_VOICE).apply();
+        Profiles.detach(all,21);
+        all.sp.edit().putInt("shortcut",Lens.DEEP_LINK).putInt("voiceMode",Lens.CLASSIC_VOICE).apply();
+        provider.onUpdate(all,manager,new int[]{21,22});
+        assert manager.perId.get(21).actions.get(R.id.lens).target.uri.equals("google://lens");
+        assert manager.perId.get(21).actions.get(R.id.mic).target.webOnly;
+        assert manager.perId.get(22).actions.get(R.id.lens).target.uri.equals("googleapp://lens");
+        assert manager.perId.get(22).actions.get(R.id.mic).target.action.endsWith(".CLASSIC_GSA_VOICE_SEARCH");
+        all.pm.lens=3;
+        assert new Bar(all,true,22).lens.uri.equals("google://lens");
+        assert Lens.selected(all)==Lens.DEEP_LINK;
+        all.pm.lens=5;
+        all.pm.voice=false;
+        assert new Bar(all,true,21).mic.action.endsWith(".CLASSIC_GSA_VOICE_SEARCH");
+        all.pm.classicVoice=false;
+        assert new Bar(all,true,21).mic==null;
+        for (String failure : new String[]{"throw","denied","wrong","hidden","disabled"}) {
+            all.pm.failure=failure;
+            all.pm.classicVoice=true;
+            assert Lens.voice(all)==null;
+        }
+        all.pm.failure="";
+        System.out.println("PASS dedicated voice, deep link, per-widget confirmation, unavailable and blocked routes");
+        Lens.select(all,Lens.DEEP_LINK);
         Lens.select(all,Lens.HIDDEN);
-        assert Lens.remembered(all)==Lens.OLD_LINK;
-        assert Lens.suggest(all,Lens.OLD_LINK,0)==Lens.OLD_LINK;
-        int excluded=1<<Lens.OLD_LINK;
-        assert Lens.suggest(all,Lens.OLD_LINK,excluded)==Lens.LINK;
+        assert Lens.remembered(all)==Lens.DEEP_LINK;
+        assert Lens.suggest(all,Lens.DEEP_LINK,0)==Lens.DEEP_LINK;
+        int excluded=1<<Lens.DEEP_LINK;
+        assert Lens.suggest(all,Lens.DEEP_LINK,excluded)==Lens.LINK;
         excluded|=1<<Lens.LINK;
-        assert Lens.suggest(all,Lens.OLD_LINK,excluded)==Lens.ICON;
-        assert Lens.suggest(all,Lens.OLD_LINK,excluded|(1<<Lens.ICON))==Lens.HIDDEN;
+        assert Lens.suggest(all,Lens.DEEP_LINK,excluded)==Lens.ICON;
+        assert Lens.suggest(all,Lens.DEEP_LINK,excluded|(1<<Lens.ICON))==Lens.HIDDEN;
         assert Lens.selected(all)==Lens.HIDDEN;
         all.pm.lens=4;
         assert Lens.suggest(all,Lens.GOOGLE_APP,0)==Lens.HIDDEN;
@@ -382,10 +419,13 @@ stubs = {
         assert wizard.step==0 && ui.control(R.id.guideStatus).label==R.string.pixel_ok;
         ui.control(R.id.primary).performClick();
         assert wizard.step==1 && ui.control(R.id.primary).label==R.string.access;
+        assert ui.control(R.id.dockGuide).visibility==8;
         ui.control(R.id.primary).performClick();
         assert owner.accessRequests==1 && owner.pinRequests==0 && wizard.step==1;
         ui.control(R.id.secondary).performClick();
         assert wizard.step==2 && ui.control(R.id.primary).label==R.string.pin;
+        ui.control(R.id.dockGuide).performClick();
+        assert owner.dockRequests==1 && owner.pinRequests==0 && wizard.step==2;
         ui.control(R.id.previous).performClick();
         assert wizard.step==1;
         ui.control(R.id.secondary).performClick();
@@ -395,6 +435,13 @@ stubs = {
         wizard.open(2);
         ui=android.app.Dialog.shown;
         assert ui.control(R.id.primary).label==R.string.finish && ui.control(R.id.secondary).visibility==8;
+        ui.control(R.id.dockGuide).performClick();
+        assert owner.dockRequests==2 && owner.pinRequests==1;
+        owner.pm.home="other.launcher";
+        wizard.refresh();
+        assert ui.control(R.id.dockGuide).visibility==8;
+        owner.pm.home="com.google.android.apps.nexuslauncher";
+        wizard.refresh();
         ui.control(R.id.primary).performClick();
         assert owner.pinRequests==1 && wizard.step==-1;
         owner.pm.home=null;

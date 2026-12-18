@@ -1,0 +1,36 @@
+<resources>
+    <style name="Command" parent="Copy">
+        <item name="android:textIsSelectable">true</item>
+        <item name="android:textDirection">ltr</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:background">@drawable/panel</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:lineSpacingExtra">4dp</item>
+    </style>
+    <style name="DockHeading" parent="Copy">
+        <item name="android:textColor">@color/accent</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:layout_marginTop">22dp</item>
+    </style>
+    <string name="dock_intro">The fixed bar sits below your favorite apps. Try Settings → Apps → Default apps → Default search engine app first. If Drawer Relay appears, select it there. A regular widget needs no ADB.</string>
+    <string name="dock_check">1 · Save your settings</string>
+    <string name="dock_safety">Optional Android 17 QPR2 method tested on Pixel 10 Pro XL. This changes the saved setup choice and search provider. Use Platform Tools on a trusted computer with USB debugging authorized. Run one line at a time. Long press to select text.</string>
+    <string name="adb_checks" translatable="false">adb devices\n\nadb shell am get-current-user\n\nadb shell pm path --user 0 local.drawerrelay\n\nadb shell settings --user 0 get secure search_engine_role_available\n\nadb shell cmd role get-role-holders --user 0 android.app.role.SEARCH_ENGINE\n\nadb shell settings --user 0 get secure user_setup_search_engine\n\nadb shell settings --user 0 get secure selected_search_engine</string>
+    <string name="dock_check_note">Continue only with one authorized Pixel, owner 0, an APK path, availability 1 and holder com.google.android.googlequicksearchbox. Save the last two values separately (setup, then selected). Each must be a package name or null. If already set to Drawer Relay, keep your original backup and skip ahead to testing.</string>
+    <string name="dock_enable">2 · Switch to Drawer Relay</string>
+    <string name="adb_enable" translatable="false">adb shell settings --user 0 put secure user_setup_search_engine local.drawerrelay\n\nadb shell settings --user 0 put secure selected_search_engine local.drawerrelay\n\nadb shell cmd role add-role-holder --user 0 android.app.role.SEARCH_ENGINE local.drawerrelay\n\nadb shell cmd role get-role-holders --user 0 android.app.role.SEARCH_ENGINE</string>
+    <string name="dock_verify">The role check should show local.drawerrelay. Tap below the dock. With Search focus on, the keyboard should open. Type Calculator and look for the installed app. If a command fails or Google still opens, restore your saved choices.</string>
+    <string name="dock_restore">3 · Switch back to Google</string>
+    <string name="dock_restore_note">Choose Google in Default search engine app. If you used only the picker, stop here. For ADB, check the current values first. Stop if another provider has taken over. Before uninstalling, restore both keys. Choose one command per key. For a saved package, replace its placeholder with that package.</string>
+    <string name="adb_restore" translatable="false">adb shell settings --user 0 put secure user_setup_search_engine ORIGINAL_SETUP\n\nadb shell settings --user 0 put secure selected_search_engine ORIGINAL_SELECTED</string>
+    <string name="dock_null">For a saved null, use the matching delete line instead of the put line. Never paste placeholders literally.</string>
+    <string name="adb_unset" translatable="false">adb shell settings --user 0 delete secure user_setup_search_engine\n\nadb shell settings --user 0 delete secure selected_search_engine</string>
+    <string name="dock_google">Use the first line if Google still needs to be selected. Verify with the second.</string>
+    <string name="adb_google" translatable="false">adb shell cmd role add-role-holder --user 0 android.app.role.SEARCH_ENGINE com.google.android.googlequicksearchbox\n\nadb shell cmd role get-role-holders --user 0 android.app.role.SEARCH_ENGINE</string>
+    <string name="dock_finish">Check for com.google.android.googlequicksearchbox and tap the fixed bar to verify Google opens. Turn off USB debugging when done.</string>
+    <string name="default_apps">Default apps</string>
+    <string name="dock_status">Drawer Relay holds the search role. Keep your original backup. To undo, see step 3. If you used ADB, connect the same Pixel to a trusted computer and verify the current owner is 0 before restoring.</string>
+    <string name="dock_unavailable">This setup needs Pixel Launcher and an available Android search engine role. Use Add widget for a regular bar. If you already changed the default provider, see the rollback steps below.</string>
+</resources>
