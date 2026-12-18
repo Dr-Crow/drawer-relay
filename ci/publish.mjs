@@ -2,7 +2,7 @@
 import {readFileSync} from "node:fs";
 import {pathToFileURL} from "node:url";
 import {plan,repo} from "./plan.mjs";
-import {checkFiles,publish,publisher} from "./release-common.mjs";
+import {checkFiles,publish} from "./release-common.mjs";
 
 export function verify(env, result, receipt, folder="dist/release") {
   if (env.CIRCLECI!=="true" || env.CIRCLE_BRANCH!=="main" || env.CIRCLE_TAG ||
@@ -18,7 +18,6 @@ export function verify(env, result, receipt, folder="dist/release") {
 }
 
 export async function run() {
-  if (publisher()!=="circleci") throw Error("CircleCI publication disabled");
   const result=await plan();
   if (result.skip) throw Error("A release was staged but no longer applies");
   const receipt=JSON.parse(readFileSync("dist/verified.json","utf8"));

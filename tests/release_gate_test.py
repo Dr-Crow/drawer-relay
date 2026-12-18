@@ -150,25 +150,19 @@ def signed_fixture():
         assert before==head
         recovery.recover(tag,head,digest,folder,True)
         assert api.assets=={p.name:p.read_bytes() for p in folder.iterdir()}
-        for mode in ('actions','circleci'):
-            Path('ci/publisher').write_text(mode+'\n')
-            env = dict(ANDROID_HOME=os.environ['ANDROID_HOME'], PATH=os.environ['PATH'],
-                       JAVA_HOME=os.environ['JAVA_HOME'], GIT_ALLOW_PROTOCOL='file')
-            if mode=='actions':
-                env.update(GITHUB_REPOSITORY=gate.REPO,GITHUB_SHA=head,GITHUB_REF='refs/heads/main',
-                           VERIFIED_TAG=tag,VERIFIED_DIGEST=digest)
-            else:
-                env.update(CIRCLE_JOB='confirm-release',CIRCLE_BRANCH='main',CIRCLE_SHA1=head,
-                           CIRCLE_WORKFLOW_ID=receipt['workflow'])
-            with patch.dict(os.environ, env, clear=True):
+        env = dict(ANDROID_HOME=os.environ['ANDROID_HOME'], PATH=os.environ['PATH'],
+                   JAVA_HOME=os.environ['JAVA_HOME'], GIT_ALLOW_PROTOCOL='file')
+        env.update(CIRCLE_JOB='confirm-release',CIRCLE_BRANCH='main',CIRCLE_SHA1=head,
+                   CIRCLE_WORKFLOW_ID=receipt['workflow'])
+        with patch.dict(os.environ, env, clear=True):
+            gate.main()
+            os.environ['DR_RELEASE_TOKEN']='unexpected'
+            try:
                 gate.main()
-                os.environ['DR_RELEASE_TOKEN']='unexpected'
-                try:
-                    gate.main()
-                except ValueError as exc:
-                    assert str(exc)=='Unexpected credentials'
-                else:
-                    raise AssertionError('Gate accepted a publishing credential')
+            except ValueError as exc:
+                assert str(exc)=='Unexpected credentials'
+            else:
+                raise AssertionError('Gate accepted a publishing credential')
         assert gate.tag_commit(tag)==before
         print('PASS recovered the exact signed APK and checksum with unchanged Git tag')
 

@@ -54,13 +54,9 @@ Only the publish job uses the separate `drawer-relay-publish` context. Apply the
 
 The preview tag has no release APK. Never distribute test artifacts from `dist/check`. The example and active CircleCI configurations are kept identical by tests.
 
-## Cutover and fallback
+## Verify public downloads
 
-The same committed file, `ci/publisher`, selects exactly one publisher for a revision. With `circleci`, the restricted job runs `ci/publish.mjs` and requires the receipt from its own workflow. With `actions`, CircleCI still builds and signs, then halts its publication and confirmation jobs. Actions checks the four CircleCI statuses and downloads the signed files twice across separate jobs. Its dedicated `ci/publish-actions.mjs` entry point uses the temporary workflow token and verified tag and digest. It requires no CircleCI secret. Changing an Actions variable alone cannot switch publishers.
-
-For a rollback, first stop outstanding publish jobs and inspect any existing tag as described below. For future releases, change the single line in `ci/publisher` to `actions` on a checked branch, run both publisher tests and promote the tested commit through branch protection. A routing-only commit does not bump the version. The last working hybrid implementation is available at `ed452132c5f1d24cc40bdc06f86f5472f418a615` for comparison. Never reset protected main.
-
-**Cutover requires a real published release.** Keep the Actions workflow until the CircleCI `publish` job and its credential-free `confirm-release` job both ran for the intended SHA and emitted the release evidence. The latter must print `PASS public APK and SHA256SUMS match the verified files` with the planned tag, commit and digest. It checks the remote tag before and after downloading both public assets, compares their exact bytes against the verified workspace and checks the APK signer, package, version, commit and alignment. The Actions fallback runs the same check after its publish step. A green workflow, skipped job, test artifact or tag alone is insufficient. Record the exact signing and confirmation job IDs and evidence before retiring the fallback.
+A release is complete when both CircleCI `publish` and `confirm-release` ran for the intended commit. The latter checks the public tag before and after downloading the APK and checksum. It verifies both against the original workspace bytes, signer, package, version, commit, alignment and verification receipt. Look for `PASS public APK and SHA256SUMS match the verified files` with the intended tag, full commit and digest. A skipped job or an existing tag alone is insufficient.
 
 ## Pause and recover
 
@@ -93,4 +89,4 @@ python3 tests/verify_circle_test.py
 python3 tests/rehearse_semantic.py
 ```
 
-The rehearsal creates a temporary local Git history, analyzes a sample feature, generates notes and signs an APK with a disposable certificate. It verifies the compiled version, settings footer, checksum and signer without GitHub credentials. Both publisher paths use disposable Git mirrors to simulate failure after the tag push. Recovery uses a simulated GitHub API with the real test APK and a local Git tag. The simulated upload in `tests/publish.py` tests the older manual-tag CLI path only. These tests do not publish a release.
+The rehearsal creates a temporary local Git history, analyzes a sample feature, generates notes and signs an APK with a disposable certificate. It verifies the compiled version, settings footer, checksum and signer without GitHub credentials. The publisher tests use disposable Git mirrors to simulate failure after the tag push. Recovery uses a simulated GitHub API with the real test APK and a local Git tag. The simulated upload in `tests/publish.py` tests the older manual-tag CLI path only. These tests do not publish a release.

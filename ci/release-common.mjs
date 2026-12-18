@@ -3,12 +3,6 @@ import {readFileSync, readdirSync, lstatSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {preset, repo, url} from "./plan.mjs";
 
-export function publisher() {
-  const mode=readFileSync("ci/publisher","utf8").trim();
-  if (!["circleci","actions"].includes(mode)) throw Error("Unknown publisher");
-  return mode;
-}
-
 export function checkFiles(result,digest,folder) {
   const file="Drawer-Relay-"+result.version+".apk";
   if (!lstatSync(folder).isDirectory() ||

@@ -7,10 +7,9 @@ import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {pathToFileURL} from "node:url";
 import release from "semantic-release";
-import {checkRetry,plan,repo} from "../ci/plan.mjs";
-import {verify,run as circle} from "../ci/publish.mjs";
-import {verifyActions,run as actions} from "../ci/publish-actions.mjs";
-import {publisher,releaseOptions} from "../ci/release-common.mjs";
+import {checkRetry,plan} from "../ci/plan.mjs";
+import {verify} from "../ci/publish.mjs";
+import {releaseOptions} from "../ci/release-common.mjs";
 
 const root=mkdtempSync(join(tmpdir(),"relay-publish-"));
 const initial=process.cwd();
@@ -26,14 +25,7 @@ async function exercise(mode,interrupt) {
   mkdirSync(work);
   process.chdir(work);
   git("init","-q","-b","main");
-  mkdirSync("ci");
-  writeFileSync("ci/publisher","bad");
-  assert.throws(()=>publisher(),/Unknown/);
-  writeFileSync("ci/publisher",mode+"\n");
-  assert.equal(publisher(),mode);
-  await assert.rejects(mode==="actions"?circle():actions(), /publication disabled/);
-  git("add","ci/publisher");
-  git("commit","-qm","chore: baseline");
+  git("commit","--allow-empty","-qm","chore: baseline");
   git("tag","v0.7.1");
   git("commit","--allow-empty","-qm","fix: verify both release assets");
   const result=await plan();
@@ -42,22 +34,13 @@ async function exercise(mode,interrupt) {
   const digest=createHash("sha256").update("fixture").digest("hex");
   const workflow="12345678-abcd-4567-8123-456789012345";
   const receipt={workflow,tag:"v0.7.2",digest,head:result.head};
-  const github={GITHUB_ACTIONS:"true",GITHUB_TOKEN:"offline",GITHUB_EVENT_NAME:"push",
-    GITHUB_REPOSITORY:repo,GITHUB_REF:"refs/heads/main",GITHUB_SHA:result.head,
-    VERIFIED_TAG:receipt.tag,VERIFIED_DIGEST:digest};
   const ci={CIRCLECI:"true",CIRCLE_JOB:"publish",CIRCLE_BRANCH:"main",CIRCLE_SHA1:result.head,
     CIRCLE_PROJECT_USERNAME:"Dr-Crow",CIRCLE_PROJECT_REPONAME:"drawer-relay",
     CIRCLE_WORKFLOW_ID:workflow,DR_RELEASE_TOKEN:"offline"};
   mkdirSync("dist/release",{recursive:true});
   writeFileSync("dist/release/"+file,"fixture");
   writeFileSync("dist/release/SHA256SUMS",digest+"  "+file+"\n");
-  for (const change of [{GITHUB_TOKEN:""},{DR_RELEASE_TOKEN:"wrong"},{GITHUB_EVENT_NAME:"pull_request"},
-    {GITHUB_REPOSITORY:"fork/other"},{GITHUB_REF:"refs/heads/other"},{GITHUB_SHA:"wrong"},
-    {VERIFIED_TAG:"v0.7.1"},{VERIFIED_DIGEST:"wrong"},{GH_TOKEN:"wrong"},{DR_P12_BASE64:"wrong"}])
-    assert.throws(()=>verifyActions({...github,...change},result));
-  assert.throws(()=>verifyActions(ci,result));
-  assert.throws(()=>verify(github,result,receipt));
-  const checked=mode==="actions"?verifyActions(github,result):verify(ci,result,receipt);
+  const checked=verify(ci,result,receipt);
   assert.equal(checked,file);
   const remote=join(root,"mirrors",mode+(interrupt?"-failure":"-success")+".git");
   git("clone","-q","--bare",".",remote);
@@ -86,16 +69,15 @@ async function exercise(mode,interrupt) {
   assert.ok(invoked);
   const retry=await plan();
   assert.ok(retry.skip,"a tagged rerun cannot recreate missing assets");
-  for (const env of [github,ci]) assert.throws(()=>checkRetry(retry,env),/already has/);
+  assert.throws(()=>checkRetry(retry,ci),/already has/);
   git("commit","--allow-empty","-qm","docs: no release needed");
-  for (const env of [github,ci]) checkRetry(await plan(),env);
+  checkRetry(await plan(),ci);
   assert.equal(remoteTag(),result.head);
   console.log("PASS",mode,interrupt?"tag survived injected failure":"local publisher");
 }
 
 try {
-  for(const mode of ["actions","circleci"]) for(const interrupt of [false,true])
-    await exercise(mode,interrupt);
+  for(const interrupt of [false,true]) await exercise("circleci",interrupt);
 } finally {
   process.chdir(initial);
   rmSync(root,{recursive:true,force:true});

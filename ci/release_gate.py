@@ -83,21 +83,15 @@ def confirm_public(tag, head, files):
 
 def main():
     plan = json.loads(Path('dist/plan/version.json').read_text())
-    mode = Path('ci/publisher').read_text().strip()
     head = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
     tag = 'v'+plan['version']
     env = os.environ
     require(plan['head'] == head and plan['code'] == version_code(tag), 'Wrong plan')
-    if mode == 'circleci':
-        receipt = json.loads(Path('dist/verified.json').read_text())
-        require(env['CIRCLE_JOB']=='confirm-release' and env['CIRCLE_BRANCH']=='main' and
-                env['CIRCLE_SHA1']==head==receipt['head'] and receipt['tag']==tag and
-                receipt['workflow']==env['CIRCLE_WORKFLOW_ID'], 'Wrong workflow or receipt')
-        digest = receipt['digest']
-    else:
-        require(mode=='actions' and env['GITHUB_REPOSITORY']==REPO and env['GITHUB_SHA']==head
-                and env['GITHUB_REF']=='refs/heads/main' and env['VERIFIED_TAG']==tag, 'Wrong Actions run')
-        digest = env['VERIFIED_DIGEST']
+    receipt = json.loads(Path('dist/verified.json').read_text())
+    require(env['CIRCLE_JOB']=='confirm-release' and env['CIRCLE_BRANCH']=='main' and
+            env['CIRCLE_SHA1']==head==receipt['head'] and receipt['tag']==tag and
+            receipt['workflow']==env['CIRCLE_WORKFLOW_ID'], 'Wrong workflow or receipt')
+    digest = receipt['digest']
     require(not any(env.get(k) for k in ('DR_RELEASE_TOKEN','DR_P12_BASE64','DR_P12_PASSWORD',
                                          'GITHUB_TOKEN','GH_TOKEN')), 'Unexpected credentials')
     confirm_public(tag, head, verified_files(Path('dist/release'),tag,head,digest))

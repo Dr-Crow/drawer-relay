@@ -52,7 +52,7 @@ export async function plan() {
 
 // A retried publish can see a tag left behind before the assets were uploaded.
 export function checkRetry(result, env) {
-  if (!result.skip || (env.CIRCLE_BRANCH!=="main" && env.GITHUB_REF!=="refs/heads/main")) return;
+  if (!result.skip || env.CIRCLE_BRANCH!=="main") return;
   const tag=latestTag();
   if (tag && git("rev-parse",tag+"^{commit}")===git("rev-parse","HEAD"))
     throw Error("HEAD already has "+tag+". Verify its release and assets with ci/recover_release.py before continuing.");

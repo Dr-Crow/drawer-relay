@@ -95,7 +95,6 @@ jobs:
       - attach_workspace:
           at: .
       - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
-      - run: if [ "$(cat ci/publisher)" = actions ]; then circleci-agent step halt; fi
       - run: env -u DR_RELEASE_TOKEN npm ci --ignore-scripts --no-audit --no-fund
       - run:
           name: Publish verified APK and checksum
@@ -109,7 +108,7 @@ jobs:
       - checkout
       - attach_workspace:
           at: .
-      - run: if [ -f dist/plan/skip ] || [ "$(cat ci/publisher)" = actions ]; then circleci-agent step halt; fi
+      - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
       - run: python3 -I ci/release_gate.py
 
 workflows:
