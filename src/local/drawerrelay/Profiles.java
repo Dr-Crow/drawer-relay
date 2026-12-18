@@ -20,10 +20,10 @@ final class Profiles {
         if (id <= 0 || custom(c,id)) return;
         SharedPreferences p = store(c,0);
         SharedPreferences.Editor out = store(c,id).edit().clear();
-        for (String key : new String[]{"appearance","lead","shortcut","lastShortcut","opacity"}) {
+        for (String key : new String[]{"appearance","lead","shortcut","lastShortcut","voiceMode","opacity"}) {
             if (p.contains(key)) out.putInt(key,p.getInt(key,0));
         }
-        for (String key : new String[]{"pixelStyle","mic","fullWidth","sharedSpacing","dynamic"}) {
+        for (String key : new String[]{"pixelStyle","mic","lensConfirmed","fullWidth","sharedSpacing","dynamic"}) {
             if (p.contains(key)) out.putBoolean(key,p.getBoolean(key,false));
         }
         out.putBoolean("custom",true).apply();

@@ -31,7 +31,6 @@
     <string name="mic_fail">Voice search could not open. Try the microphone in the Pixel drawer.</string>
     <string name="voice_help">When Google shows “Listening…”, say a short search and check for results. If it stays silent, check Google’s microphone permission or try the drawer mic.</string>
     <string name="voice_check">Did Google show “Listening…”?</string>
-    <string name="voice_yes">Yes</string>
     <string name="voice_no">No, show help</string>
     <string name="close">Close</string>
     <string name="google_info">Google app info</string>
@@ -47,7 +46,7 @@
     <string name="google_open">Open the Google app</string>
     <string name="voice_none">Google voice search is unavailable.</string>
     <string name="lens_none">Google Lens is unavailable. Try the icon in the Pixel drawer.</string>
-    <string name="lens_confirm">Did Lens open directly?</string>
+    <string name="lens_confirm">Did Lens open and stay open?</string>
     <string name="no">Cancel</string>
     <string name="footer">Drawer Relay 0.7.0 · Test build</string>
     <string-array name="icons">
@@ -59,10 +58,10 @@
     <string name="help_mic">Test voice search</string>
     <string name="try_next">Try another way</string>
     <string name="keep">Keep this shortcut</string>
-    <string name="lens_fail">No more Lens shortcuts are available. Use the Lens icon in the Pixel drawer. Your existing settings are unchanged.</string>
+    <string name="lens_fail">Open Lens once from the Pixel drawer and complete any Google prompts. Then try Test Google Lens again. Your settings are unchanged.</string>
     <string name="google_title">Google app</string>
     <string name="google_hint">Opens Google. Use Shortcut help to switch to Lens.</string>
-    <string name="short_hint">Tap an icon in the preview to try it.</string>
+    <string name="short_hint">Tap an icon to test it. If it closes or stays silent, use Shortcut help to try another way.</string>
     <string name="off_hint">Turn on a shortcut to add it to the bar.</string>
     <string name="both_none">Google Lens and voice search are unavailable. Try the icons inside the Pixel drawer.</string>
     <string name="support">Setup and help</string>

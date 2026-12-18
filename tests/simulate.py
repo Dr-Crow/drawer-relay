@@ -77,7 +77,7 @@ stubs = {
     """,
     'android.content.pm.PackageManager': """
       public static final int PERMISSION_GRANTED=0,MATCH_DEFAULT_ONLY=65536;
-      public boolean voice=true;
+      public boolean voice=true,classicVoice=false;
       public int focus,drawer,lens;
       public String home="com.google.android.apps.nexuslauncher", failure="";
       public ActivityInfo lookup(android.content.Intent i){
@@ -96,6 +96,10 @@ stubs = {
          }
          if(i.pkg.equals("com.google.ar.lens"))return (lens==1 || lens==5) && "main".equals(i.action)?a:null;
          if(!i.pkg.equals("com.google.android.googlequicksearchbox"))throw new AssertionError(i.pkg);
+         if("com.google.android.googlequicksearchbox.action.CLASSIC_GSA_VOICE_SEARCH".equals(i.action)){
+             assert "com.google.android.googlequicksearchbox.category.SEARCH_WIDGET".equals(i.category);
+             return classicVoice?a:null;
+         }
          if("voice".equals(i.action))return voice && i.webOnly && "web_search".equals(i.model)?a:null;
          return (lens==4 && "main".equals(i.action)) || ((lens==2 || lens==5) && "googleapp://lens".equals(i.uri)) ||
                 ((lens==3 || lens==5) && "google://lens".equals(i.uri))?a:null;
@@ -265,7 +269,7 @@ stubs = {
             assert expected.equals(button.target.action);
             assert button.target.uri==null;
           }
-          boolean lensExpected=ok && l>0 && (mode==(l==2?3:l==3?2:l));
+          boolean lensExpected=ok && ((l>=1 && l<=3 && mode>=1 && mode<=3) || (l==4 && mode==4));
           assert (camera!=null)==lensExpected;
           assert m.last.visibility.get(R.id.lens)==(lensExpected?0:8);
           assert m.last.visibility.get(R.id.lead)==(icon==2?8:0);
@@ -283,7 +287,7 @@ stubs = {
           assert m.last.side==((style==1 || style==3)?17:0);
           if(lensExpected)assert m.last.image.get(R.id.lens)==(mode==Lens.GOOGLE_APP?search:cameraIcon);
           if(lensExpected){
-            assert camera.code==mode;
+            assert camera.code==(l==2?3:l==3?2:l);
             assert camera.target.component.pkg.equals(l==1?"com.google.ar.lens":"com.google.android.googlequicksearchbox");
             assert (l==1 || l==4) ? camera.target.uri==null :
               (l==2?"googleapp://lens":"google://lens").equals(camera.target.uri);
@@ -292,16 +296,44 @@ stubs = {
         }
         var all=new android.content.Context();
         all.pm.lens=5;
-        assert Lens.remembered(all)==Lens.LINK;
-        Lens.select(all,Lens.OLD_LINK);
+        assert Lens.remembered(all)==Lens.DEEP_LINK;
+        all.pm.drawer=1; all.pm.classicVoice=true;
+        all.sp.edit().putInt("shortcut",Lens.LINK).putBoolean("mic",true).apply();
+        var manager=new android.appwidget.AppWidgetManager();
+        var provider=new DrawerWidget();
+        provider.onUpdate(all,manager,new int[]{21,22});
+        var dock=manager.perId.get(21);
+        assert dock.actions.get(R.id.lens).target.uri.equals("googleapp://lens");
+        assert dock.actions.get(R.id.mic).target.action.endsWith(".CLASSIC_GSA_VOICE_SEARCH");
+        assert !dock.actions.get(R.id.mic).target.webOnly;
+        all.sp.edit().putBoolean("lensConfirmed",true).putInt("voiceMode",Lens.WEB_VOICE).apply();
+        Profiles.detach(all,21);
+        all.sp.edit().putBoolean("lensConfirmed",false).putInt("voiceMode",Lens.CLASSIC_VOICE).apply();
+        provider.onUpdate(all,manager,new int[]{21,22});
+        assert manager.perId.get(21).actions.get(R.id.lens).target.uri.equals("google://lens");
+        assert manager.perId.get(21).actions.get(R.id.mic).target.webOnly;
+        assert manager.perId.get(22).actions.get(R.id.lens).target.uri.equals("googleapp://lens");
+        assert manager.perId.get(22).actions.get(R.id.mic).target.action.endsWith(".CLASSIC_GSA_VOICE_SEARCH");
+        all.pm.voice=false;
+        assert new Bar(all,true,21).mic.action.endsWith(".CLASSIC_GSA_VOICE_SEARCH");
+        all.pm.classicVoice=false;
+        assert new Bar(all,true,21).mic==null;
+        for (String failure : new String[]{"throw","denied","wrong","hidden","disabled"}) {
+            all.pm.failure=failure;
+            all.pm.classicVoice=true;
+            assert Lens.voice(all)==null;
+        }
+        all.pm.failure="";
+        System.out.println("PASS dedicated voice, deep link, per-widget confirmation, unavailable and blocked routes");
+        Lens.select(all,Lens.DEEP_LINK);
         Lens.select(all,Lens.HIDDEN);
-        assert Lens.remembered(all)==Lens.OLD_LINK;
-        assert Lens.suggest(all,Lens.OLD_LINK,0)==Lens.OLD_LINK;
-        int excluded=1<<Lens.OLD_LINK;
-        assert Lens.suggest(all,Lens.OLD_LINK,excluded)==Lens.LINK;
+        assert Lens.remembered(all)==Lens.DEEP_LINK;
+        assert Lens.suggest(all,Lens.DEEP_LINK,0)==Lens.DEEP_LINK;
+        int excluded=1<<Lens.DEEP_LINK;
+        assert Lens.suggest(all,Lens.DEEP_LINK,excluded)==Lens.LINK;
         excluded|=1<<Lens.LINK;
-        assert Lens.suggest(all,Lens.OLD_LINK,excluded)==Lens.ICON;
-        assert Lens.suggest(all,Lens.OLD_LINK,excluded|(1<<Lens.ICON))==Lens.HIDDEN;
+        assert Lens.suggest(all,Lens.DEEP_LINK,excluded)==Lens.ICON;
+        assert Lens.suggest(all,Lens.DEEP_LINK,excluded|(1<<Lens.ICON))==Lens.HIDDEN;
         assert Lens.selected(all)==Lens.HIDDEN;
         all.pm.lens=4;
         assert Lens.suggest(all,Lens.GOOGLE_APP,0)==Lens.HIDDEN;

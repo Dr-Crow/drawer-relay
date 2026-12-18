@@ -103,7 +103,7 @@ public final class MainActivity extends Activity implements Profiles.Editor {
     private int trial;
     private boolean binding;
     private Switch camera, voice, margins;
-    private boolean testingVoice;
+    private int voiceTrial, voiceTried;
     private int previewLayout;
     private StyleSamples samples;
 
@@ -115,7 +115,8 @@ public final class MainActivity extends Activity implements Profiles.Editor {
         if (state != null) {
             trial = state.getInt("trial", Lens.HIDDEN);
             tried = state.getInt("tried", 0);
-            testingVoice = state.getBoolean("testingVoice", false);
+            voiceTrial = state.getInt("voiceTrial", 0);
+            voiceTried = state.getInt("voiceTried", 0);
         }
         getWindow().setDecorFitsSystemWindows(false);
         setContentView(R.layout.main);
@@ -214,17 +215,29 @@ public final class MainActivity extends Activity implements Profiles.Editor {
             setup.open(openStep);
             openStep=-1;
         } else setup.refresh();
-        if (testingVoice) {
-            testingVoice = false;
+        if (voiceTrial != 0) {
+            int pending = voiceTrial;
+            voiceTrial = 0;
+            boolean more = (voiceTried & (1 << Lens.alternate(pending))) == 0
+                    && Lens.voiceRoute(this, Lens.alternate(pending)) != null;
             new android.app.AlertDialog.Builder(this).setTitle(R.string.voice_check)
-                    .setPositiveButton(R.string.voice_yes, null)
-                    .setNegativeButton(R.string.voice_no, (dialog, which) -> voiceHelp()).show();
+                    .setPositiveButton(R.string.keep, (dialog, which) -> {
+                        Bar.prefs(this).edit().putInt("voiceMode",pending).putBoolean("mic",true).apply();
+                        render();
+                    })
+                    .setNegativeButton(more ? R.string.try_next : R.string.voice_no, (dialog, which) -> {
+                        if (more) tryVoice(true);
+                        else voiceHelp();
+                    }).setNeutralButton(R.string.no, null).show();
         } else if (trial != Lens.HIDDEN) {
             int pending = trial;
             trial = Lens.HIDDEN;
             new android.app.AlertDialog.Builder(this)
                     .setTitle(R.string.lens_confirm)
-                    .setPositiveButton(R.string.keep, (dialog, which) -> choose(pending))
+                    .setPositiveButton(R.string.keep, (dialog, which) -> {
+                        Bar.prefs(this).edit().putBoolean("lensConfirmed",true).apply();
+                        choose(pending);
+                    })
                     .setNegativeButton(R.string.try_next, (dialog, which) -> tryNextLens())
                     .setNeutralButton(R.string.no, null).show();
         }
@@ -235,7 +248,8 @@ public final class MainActivity extends Activity implements Profiles.Editor {
         state.putInt("page",setup.step);
         state.putInt("trial", trial);
         state.putInt("tried", tried);
-        state.putBoolean("testingVoice", testingVoice);
+        state.putInt("voiceTrial", voiceTrial);
+        state.putInt("voiceTried", voiceTried);
         super.onSaveInstanceState(state);
     }
 
@@ -250,14 +264,20 @@ public final class MainActivity extends Activity implements Profiles.Editor {
     }
 
     private void tryVoice(boolean test) {
-        Intent target = Lens.voice(this);
-        if (target != null) {
-            testingVoice = test;
+        int first = Bar.prefs(this).getInt("voiceMode", Lens.CLASSIC_VOICE);
+        for (int mode : new int[]{first, Lens.alternate(first)}) {
+            if (test && (voiceTried & (1 << mode)) != 0) continue;
+            Intent target = Lens.voiceRoute(this, mode);
+            if (target == null) continue;
+            if (test) {
+                voiceTrial = mode;
+                voiceTried |= 1 << mode;
+            }
             try {
                 startActivity(target);
                 return;
             } catch (ActivityNotFoundException | SecurityException ignored) {
-                testingVoice = false;
+                voiceTrial = 0;
             }
         }
         voiceHelp();
@@ -305,6 +325,7 @@ public final class MainActivity extends Activity implements Profiles.Editor {
 
     private void shortcutHelp() {
         tried = 0;
+        voiceTried = 0;
         new android.app.AlertDialog.Builder(this).setTitle(R.string.help)
                 .setItems(new String[]{getString(R.string.help_lens), getString(R.string.help_mic)},
                         (dialog, index) -> {
@@ -314,7 +335,7 @@ public final class MainActivity extends Activity implements Profiles.Editor {
     }
 
     private void tryNextLens() {
-        int preferred = Lens.selected(this);
+        int preferred = Lens.effective(this, Bar.prefs(this), Lens.selected(this));
         if (preferred == Lens.HIDDEN) preferred = Lens.remembered(this);
         while ((trial = Lens.suggest(this, preferred, tried)) != Lens.HIDDEN) {
             tried |= 1 << trial;

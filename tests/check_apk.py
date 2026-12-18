@@ -76,6 +76,8 @@ print('PASS Pixel and classic layouts, control targets and gradient')
 
 d = dump('xmltree','--file','res/layout/bar_drawer.xml')
 assert d.count('clickable(')==3 and '52.000000dp' in d and '24.000000dp' in d
+assert b'com.google.android.googlequicksearchbox.action.CLASSIC_GSA_VOICE_SEARCH' in data
+assert b'com.google.android.googlequicksearchbox.category.SEARCH_WIDGET' in data
 assert b'android.speech.extra.LANGUAGE_MODEL' in data and b'web_search' in data
 assert 'CheckedTextView' in dump('xmltree','--file','res/layout/choice.xml')
 from pathlib import Path
