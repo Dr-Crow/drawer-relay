@@ -20,9 +20,10 @@ def stamp(project, proposed):
                          .replace(f'versionName="{current}"',f'versionName="{v}"'))
     strings=project/'res/values/strings.xml'
     text=strings.read_text()
-    if text.count('Drawer Relay '+current)!=1:
+    preview = 'Drawer Relay '+current+' · Test build'
+    if text.count(preview)!=1:
         raise ValueError("Unexpected app footer")
-    strings.write_text(text.replace('Drawer Relay '+current,'Drawer Relay '+v))
+    strings.write_text(text.replace(preview,'Drawer Relay '+v+' · Release'))
 
 def validate(env, head):
     if (env.get('CIRCLE_BRANCH')!='main' or env.get('CIRCLE_TAG')

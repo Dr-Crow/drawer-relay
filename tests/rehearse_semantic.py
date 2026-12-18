@@ -27,6 +27,10 @@ with tempfile.TemporaryDirectory() as td:
     plan=json.loads((p/'dist/plan/version.json').read_text())
     assert plan==dict(head=head,previous='0.7.0',version='0.8.0',code=8000,type='minor')
     assert 'add shortcut' in (p/'dist/plan/notes.md').read_text()
+    env.update(CIRCLE_BRANCH='main',CIRCLE_SHA1=head,CIRCLE_PROJECT_USERNAME='Dr-Crow',
+               CIRCLE_PROJECT_REPONAME='drawer-relay')
+    run('python3','ci/candidate.py')
+    # Use an isolated copy of the pinned signing program with a disposable test certificate.
     key=Path(td)/'temporary.p12'
     env['TEST_PASS']=secrets.token_hex(24)
     opts=['-keystore',str(key),'-storetype','PKCS12','-alias','demo','-storepass:env','TEST_PASS']
@@ -36,14 +40,25 @@ with tempfile.TemporaryDirectory() as td:
                CIRCLE_PROJECT_REPONAME='drawer-relay',DR_REPO='Dr-Crow/drawer-relay',
                DR_P12_PASSWORD=env.pop('TEST_PASS'),DR_P12_BASE64=base64.b64encode(key.read_bytes()).decode(),
                DR_PUBLIC_CERT_SHA256=fingerprint)
-    run('python3','ci/sign.py')
+    prog=p/'ci/sign_candidate.py'
+    code=prog.read_text()
+    pin='344fcb5d20aa227157c561a6da4f6c96bbdfdf80eb8f441016e9bd37f1a4962c'
+    assert code.count(pin)==1
+    prog.write_text(code.replace(pin, fingerprint))
+    for override in ({'CIRCLE_BRANCH':'test'}, {'CIRCLE_SHA1':'0'*40},
+                     {'GH_TOKEN':'forbidden'}, {'DR_PUBLIC_CERT_SHA256':'f'*64}):
+        result=subprocess.run(['python3','-I',str(prog)],cwd=p,env=dict(env,**override),
+                              capture_output=True)
+        assert result.returncode and b'Signing policy rejected' in result.stderr
+        assert not (p/'dist/release').exists()
+    run('python3','-I',str(prog))
     del env['DR_P12_BASE64'],env['DR_P12_PASSWORD']
     assert (p/'AndroidManifest.xml').read_bytes()==(root/'AndroidManifest.xml').read_bytes()
     apk=p/'dist/release/Drawer-Relay-0.8.0.apk'
     bt=Path(env['BT']) if 'BT' in env else Path(env.get('ANDROID_HOME') or env['ANDROID_SDK_ROOT'])/'build-tools/36.0.0'
     badging=run(bt/'aapt2','dump','badging',apk,capture=True).decode().splitlines()[0]
     assert "versionCode='8000'" in badging and "versionName='0.8.0'" in badging
-    assert 'Drawer Relay 0.8.0' in run(bt/'aapt2','dump','resources',apk,capture=True).decode()
+    assert 'Drawer Relay 0.8.0 · Release' in run(bt/'aapt2','dump','resources',apk,capture=True).decode()
     assert fingerprint in run(bt/'apksigner','verify','--print-certs',apk,capture=True).decode()
     assert (p/'dist/release/SHA256SUMS').read_text()==hashlib.sha256(apk.read_bytes()).hexdigest()+'  '+apk.name+'\n'
     print('PASS synthetic feat commit, notes, signed Android 0.8.0 (8000), footer, checksum and unchanged checkout')

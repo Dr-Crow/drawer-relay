@@ -35,7 +35,7 @@ For a fast, device-free check of widget logic with a JDK and Python, run `python
 
 The APK test follows the compiled receiver’s provider metadata to its XML, checks the category and initial layout, and rejects configuration activities. An Android installation and a launcher willing to bind the provider are still required.
 
-Before changing the widget receiver, package ID or signing identity, consider upgrades and the fixed-bar rollback path. Keep the release workflow inactive until the [release checklist](../RELEASE.md) is complete.
+Before changing the widget receiver, package ID or signing identity, consider upgrades and the fixed-bar rollback path. Read the [release and recovery guide](../RELEASE.md) before merging changes to signing or publication.
 
 
 ## Release tooling

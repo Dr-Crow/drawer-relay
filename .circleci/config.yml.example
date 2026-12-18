@@ -70,10 +70,10 @@ workflows:
     when: >-
       pipeline.integration_source == "github_app"
       and pipeline.event.name == "push"
-      and pipeline.git.repo_owner == "Dr-Crow"
-      and pipeline.git.repo_name == "drawer-relay"
-      and pipeline.git.branch != ""
-      and pipeline.git.tag == ""
+      and pipeline.event.github.repository.owner.login == "Dr-Crow"
+      and pipeline.event.github.repository.name == "drawer-relay"
+      and pipeline.git.repo_id == "1499768142"
+      and pipeline.event.github.ref starts-with "refs/heads/"
     jobs:
       - check
       - version-check

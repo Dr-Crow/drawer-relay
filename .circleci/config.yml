@@ -26,6 +26,7 @@ jobs:
       - checkout
       - ensure-sdk
       - run: python3 tests/check_docs.py
+      - run: python3 tests/candidate.py
       - run: bash ci/build.sh check
       - store_artifacts:
           path: dist/check
@@ -42,15 +43,49 @@ jobs:
           root: .
           paths: [dist/plan]
 
+  candidate:
+    executor: android
+    steps:
+      - checkout
+      - attach_workspace:
+          at: .
+      - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
+      - ensure-sdk
+      - run: python3 ci/candidate.py
+      - persist_to_workspace:
+          root: .
+          paths: [dist/candidate, ci/sign_candidate.py]
+  sign:
+    executor: android
+    steps:
+      - attach_workspace:
+          at: .
+      - run: if [ -f dist/plan/skip ]; then circleci-agent step halt; fi
+      - run:
+          name: Sign the verified candidate without a repository checkout
+          command: |
+            set +x
+            echo 'c071cea6538118cba804c990a8e59759d122c9abe8cfb827bc06dc33b1805c49  ci/sign_candidate.py' | sha256sum -c -
+            python3 -I ci/sign_candidate.py
+      - store_artifacts:
+          path: dist/release
+
 workflows:
   push:
     when: >-
       pipeline.integration_source == "github_app"
       and pipeline.event.name == "push"
-      and pipeline.git.repo_owner == "Dr-Crow"
-      and pipeline.git.repo_name == "drawer-relay"
-      and pipeline.git.branch != ""
-      and pipeline.git.tag == ""
+      and pipeline.event.github.repository.owner.login == "Dr-Crow"
+      and pipeline.event.github.repository.name == "drawer-relay"
+      and pipeline.git.repo_id == "1499768142"
+      and pipeline.event.github.ref starts-with "refs/heads/"
     jobs:
       - check
       - version-check
+      - candidate:
+          requires: [check, version-check]
+          filters: {branches: {only: main}}
+      - sign:
+          requires: [candidate]
+          context: drawer-relay-sign
+          filters: {branches: {only: main}}
