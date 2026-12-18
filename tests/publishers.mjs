@@ -6,10 +6,9 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {pathToFileURL} from "node:url";
-import release from "semantic-release";
 import {checkRetry,plan} from "../ci/plan.mjs";
 import {verify} from "../ci/publish.mjs";
-import {releaseOptions} from "../ci/release-common.mjs";
+import {release,releaseOptions} from "../ci/release-common.mjs";
 
 const root=mkdtempSync(join(tmpdir(),"relay-publish-"));
 const initial=process.cwd();
@@ -48,6 +47,10 @@ async function exercise(mode,interrupt) {
   const options=releaseOptions(result,checked);
   const [plugin,config]=options.plugins.pop();
   assert.equal(plugin,"@semantic-release/github");
+  // Load the real plugin locally. Only the fixture below may execute its publish step.
+  const github=await import(plugin);
+  for (const hook of ["verifyConditions","publish","success","fail"])
+    assert.equal(typeof github[hook],"function");
   assert.deepEqual(config.assets,["dist/release/"+file,"dist/release/SHA256SUMS"]);
   const tagRef="refs/tags/"+receipt.tag;
   const remoteTag=()=>git("--git-dir",remote,"rev-parse",tagRef);
@@ -62,10 +65,15 @@ async function exercise(mode,interrupt) {
     return {name:"local fixture"};
   }});
   const quiet={write(){return true;}};
-  const execute=()=>release({...options,ci:false,dryRun:false,repositoryUrl:pathToFileURL(remote).href},
-    {cwd:work,env:process.env,stdout:quiet,stderr:quiet});
-  if (interrupt) await assert.rejects(execute(),/Simulated disconnect after tag/);
-  else assert.equal((await execute()).nextRelease.gitTag,receipt.tag);
+  const execute=env=>release({...options,repositoryUrl:pathToFileURL(remote).href},
+    {cwd:work,env:{...process.env,...env},stdout:quiet,stderr:quiet});
+  for (const change of [{CIRCLECI:""},{CIRCLE_PR_NUMBER:"1"},{CIRCLE_TAG:"v0.7.2"},
+                        {CIRCLE_BRANCH:"side"},{CIRCLE_JOB:"check"}])
+    await assert.rejects(execute({...ci,...change}),/requires a CircleCI main publish job/);
+  assert.equal(git("tag","--list"),"v0.7.1");
+  assert.equal(invoked,false);
+  if (interrupt) await assert.rejects(execute(ci),/Simulated disconnect after tag/);
+  else assert.equal((await execute(ci)).nextRelease.gitTag,receipt.tag);
   assert.ok(invoked);
   const retry=await plan();
   assert.ok(retry.skip,"a tagged rerun cannot recreate missing assets");

@@ -5,16 +5,22 @@ import {instructions} from "../ci/release-common.mjs";
 import {verify} from "../ci/publish.mjs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
+import {mkdtempSync,readFileSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+
+test("GitHub-only release tooling excludes the npm publisher and its bundled CLI",()=>{
+  const lock=JSON.parse(readFileSync(new URL("../package-lock.json",import.meta.url),"utf8"));
+  for (const path of Object.keys(lock.packages))
+    assert.doesNotMatch(path,/(^|\/)node_modules\/(@semantic-release\/)?npm$/);
+});
 
 const head="b".repeat(40);
 for (const [message,expected] of [
   ["fix: correct bar spacing","0.7.1"],["feat(lens): add a shortcut","0.8.0"],
   ["perf: avoid redundant updates","0.7.1"],["feat!: replace stored profiles","1.0.0"],
   ["fix: change route\n\nBREAKING CHANGE: old app IDs are unsupported","1.0.0"],
-  ["docs: improve setup",null],["ci: update checks",null],["fix: test [skip release]",null]
+  ["chore(deps): update release tooling",null],["docs: improve setup",null],["ci: update checks",null],["fix: test [skip release]",null]
 ]) test(message.split("\n")[0],async()=>{
   const result=await analyze([{message,hash:head}],"0.7.0",head);
   assert.equal(result?.version??null,expected);

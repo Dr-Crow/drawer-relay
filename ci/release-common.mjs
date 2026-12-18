@@ -45,10 +45,23 @@ export function releaseOptions(result,file) {
   };
 }
 
+// The standalone engine has no CLI safety defaults. Require a main push
+// for real runs, in addition to the artifact and workflow checks in publish.mjs.
+export async function release(options, {env, cwd=process.cwd(), stdout=process.stdout, stderr=process.stderr}) {
+  const {default:run, getLogger, resolveConfig, resolveEnvCi}=await import("@semantic-release/core");
+  const envCi=resolveEnvCi({env,cwd});
+  if (options.dryRun!==true && (!envCi.isCi || envCi.service!=="circleci" ||
+      envCi.isPr || envCi.tag || envCi.branch!=="main" || env.CIRCLE_JOB!=="publish"))
+    throw Error("Release requires a CircleCI main publish job");
+  const context={cwd,env,envCi,stdout,stderr};
+  context.logger=getLogger(context);
+  const resolved=await resolveConfig(context,options,{buildPlugins:true});
+  return run({context:{...context,options:resolved.options},plugins:resolved.plugins});
+}
+
 export async function publish(result,file,token) {
   const tip=execFileSync("git",["ls-remote",url,"refs/heads/main"],{encoding:"utf8"}).split(/\s/)[0];
   if (tip!==result.head) throw Error("Stale pipeline");
-  const {default:release}=await import("semantic-release");
   const report=await release(releaseOptions(result,file),{env:{...process.env,GITHUB_TOKEN:token}});
   if (!report || report.nextRelease.gitTag!=="v"+result.version ||
       report.nextRelease.gitHead!==result.head) throw Error("Release was skipped or changed");

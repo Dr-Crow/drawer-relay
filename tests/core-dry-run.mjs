@@ -1,4 +1,4 @@
-import release from 'semantic-release';
+import {release} from '../ci/release-common.mjs';
 import {execFileSync} from 'node:child_process'
 import {mkdtempSync, rmSync} from 'node:fs';
 import {pathToFileURL} from 'node:url'
@@ -26,7 +26,7 @@ try{
  const remote=join(temp,'owner','release.git')
  git('clone','--quiet','--bare','.',remote)
  git('remote','add','origin',remote)
- const report=await release({dryRun:true,ci:false,repositoryUrl:pathToFileURL(remote).href,branches:['main'],plugins:[
+ const report=await release({dryRun:true,repositoryUrl:pathToFileURL(remote).href,branches:['main'],plugins:[
  ['@semantic-release/commit-analyzer',preset],
  {verifyRelease:(_,ctx)=>{assert.equal(ctx.nextRelease.version,predicted.version);assert.equal(ctx.nextRelease.gitHead,predicted.head)}},
  ['@semantic-release/release-notes-generator',preset]
