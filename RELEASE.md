@@ -74,9 +74,15 @@ The helper requires an existing lightweight tag at that exact commit. It checks 
 
 After reviewing the read-only result and authorizing recovery, repeat that command with `--apply`. It uses `gh release create --draft --verify-tag` only if the release is absent, fills missing assets without overwriting, checks both stored files and the tag again, then publishes a verified draft and checks the public downloads. A partial public release gets only its missing assets. Do not use a recovery run as proof of automatic publication.
 
+## Release dependencies
+
+The Node lockfile covers CI tooling only. The Android build does not package it. We use [semantic-release core](https://www.npmjs.com/package/@semantic-release/core) with explicit commit analysis, release notes and GitHub plugins. The full CLI also brings an unused npm publisher and a bundled npm dependency tree. Keep the core and plugin peer requirements aligned when reviewing Renovate updates, and update both CircleCI configuration files together.
+
+[Renovate](https://github.com/Dr-Crow/drawer-relay/issues/4) can propose updates for declared packages and refresh transitive versions on Mondays within the parent requirements. Security updates can run at any time. For a bundled copy, check the parent distribution first. Review lockfile changes with `npm ls --all` and `npm audit`. Use a `chore(deps)` title for tooling updates so they do not trigger an APK release.
+
 ## Reproduce checks locally
 
-With [Android build prerequisites](docs/DEVELOPMENT.md), Git, Node 24.10+ on the 24.x line and npm, run the following from the repository root.
+With [Android build prerequisites](docs/DEVELOPMENT.md), Git, Node 26.13+ on the 26.x line and npm, run the following from the repository root.
 
 ```bash
 npm ci --ignore-scripts --no-audit --no-fund
