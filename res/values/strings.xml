@@ -46,6 +46,8 @@
     <string name="google_open">Open the Google app</string>
     <string name="voice_none">Google voice search is unavailable.</string>
     <string name="lens_none">Google Lens is unavailable. Try the icon in the Pixel drawer.</string>
+    <string name="lens_first">Test before adding Lens to your bar. Google may open the camera or show setup prompts. If Lens immediately closes, open it once from the Pixel drawer and try again.</string>
+    <string name="lens_skip">Add without testing</string>
     <string name="lens_confirm">Did Lens open and stay open?</string>
     <string name="no">Cancel</string>
     <string name="footer">Drawer Relay 0.7.0 · Test build</string>

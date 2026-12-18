@@ -36,25 +36,22 @@ final class Lens {
     // A successful intent lookup cannot tell us what UI Google will show.
     // Prefer the last choice. Never present the ordinary Google app as Lens.
     static int suggest(Context c, int preferred, int tried) {
-        for (int option : new int[]{preferred, DEEP_LINK, LINK, ICON}) {
+        for (int option : new int[]{preferred, LINK, ICON, DEEP_LINK}) {
             if (option != LINK && option != ICON && option != DEEP_LINK) continue;
             if ((tried & (1 << option)) == 0 && find(c, option) != null) return option;
         }
         return HIDDEN;
     }
 
-    // 0.7.2 recorded the same value for an automatic choice and a confirmed
-    // route. Prefer the deep link on upgrade unless the user pins the old route again.
-    static int effective(Context c, SharedPreferences p, int mode) {
+    // The Google app gateway can resolve googleapp://lens yet return straight
+    // to Home. Keep a working preference or prefer the direct Lens activity.
+    static int effective(Context c, int mode) {
         if (mode == HIDDEN || mode == GOOGLE_APP) return mode;
-        if (mode == LINK && !p.getBoolean("lensConfirmed", false)) mode = DEEP_LINK;
         return suggest(c, mode, 0);
     }
 
     static int remembered(Context c) {
-        SharedPreferences p = Bar.prefs(c);
-        int last = p.getInt("lastShortcut", HIDDEN);
-        return last == HIDDEN || last == GOOGLE_APP ? suggest(c, HIDDEN, 0) : effective(c, p, last);
+        return suggest(c, Bar.prefs(c).getInt("lastShortcut", HIDDEN), 0);
     }
 
     static Intent voice(Context c) {

@@ -207,7 +207,25 @@ public final class MainActivity extends Activity implements Profiles.Editor {
         });
         camera.setOnCheckedChangeListener((v, checked) -> {
             if (binding) return;
-            choose(checked ? Lens.remembered(this) : Lens.HIDDEN);
+            if (!checked) {
+                choose(Lens.HIDDEN);
+            } else if (Bar.prefs(this).contains("lastShortcut")) {
+                choose(Lens.remembered(this));
+            } else {
+                // A test can open the camera. Wait for a deliberate tap, and
+                // never commit a failed or cancelled trial to the widget.
+                binding = true;
+                camera.setChecked(false);
+                binding = false;
+                new android.app.AlertDialog.Builder(this).setTitle(R.string.lens)
+                        .setMessage(R.string.lens_first)
+                        .setPositiveButton(R.string.help_lens, (d, i) -> {
+                            tried = 0;
+                            tryNextLens();
+                        })
+                        .setNeutralButton(R.string.lens_skip, (d, i) -> choose(Lens.remembered(this)))
+                        .setNegativeButton(R.string.no, null).show();
+            }
         });
         findViewById(R.id.pin).setOnClickListener(v -> {
             if (!new Pixel(this).supported()) { check(); return; }
@@ -258,10 +276,7 @@ public final class MainActivity extends Activity implements Profiles.Editor {
             trial = Lens.HIDDEN;
             new android.app.AlertDialog.Builder(this)
                     .setTitle(R.string.lens_confirm)
-                    .setPositiveButton(R.string.keep, (dialog, which) -> {
-                        Bar.prefs(this).edit().putBoolean("lensConfirmed",true).apply();
-                        choose(pending);
-                    })
+                    .setPositiveButton(R.string.keep, (dialog, which) -> choose(pending))
                     .setNegativeButton(R.string.try_next, (dialog, which) -> tryNextLens())
                     .setNeutralButton(R.string.no, null).show();
         }
@@ -359,7 +374,7 @@ public final class MainActivity extends Activity implements Profiles.Editor {
     }
 
     private void tryNextLens() {
-        int preferred = Lens.effective(this, Bar.prefs(this), Lens.selected(this));
+        int preferred = Lens.effective(this, Lens.selected(this));
         if (preferred == Lens.HIDDEN) preferred = Lens.remembered(this);
         while ((trial = Lens.suggest(this, preferred, tried)) != Lens.HIDDEN) {
             tried |= 1 << trial;

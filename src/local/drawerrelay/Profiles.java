@@ -23,7 +23,7 @@ final class Profiles {
         for (String key : new String[]{"appearance","lead","shortcut","lastShortcut","voiceMode","opacity"}) {
             if (p.contains(key)) out.putInt(key,p.getInt(key,0));
         }
-        for (String key : new String[]{"pixelStyle","mic","lensConfirmed","fullWidth","sharedSpacing","dynamic"}) {
+        for (String key : new String[]{"pixelStyle","mic","fullWidth","sharedSpacing","dynamic"}) {
             if (p.contains(key)) out.putBoolean(key,p.getBoolean(key,false));
         }
         out.putBoolean("custom",true).apply();

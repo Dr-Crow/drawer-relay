@@ -38,7 +38,7 @@ final class Bar {
         opacity = Math.min(100, Math.max(20, p.getInt("opacity",100)));
         dynamic = p.getBoolean("dynamic", false);
         lead = p.getInt("lead", COLOR);
-        mode = Lens.effective(c, p, p.getInt("shortcut", Lens.HIDDEN));
+        mode = Lens.effective(c, p.getInt("shortcut", Lens.HIDDEN));
         lens = active ? Lens.find(c, mode) : null;
         mic = active && p.getBoolean("mic", false) ? Lens.voice(c, p) : null;
         caption = lead == NONE && lens == null && mic == null;
