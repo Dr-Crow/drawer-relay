@@ -17,6 +17,7 @@
   "packageRules": [
     {
       "matchManagers": ["npm"],
+      "semanticCommitType": "chore",
       "minimumReleaseAge": "3 days"
     },
     {
