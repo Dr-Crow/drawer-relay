@@ -7,7 +7,7 @@ executors:
       - image: cimg/android:2026.11@sha256:6cae691b107d632623af599e493873be4290c198b3ab702e3941990689ce4196
   node:
     docker:
-      - image: cimg/node:24.24.0@sha256:e7374b23330ae94886184728a14a43c56cd1759754e0cc20db88b3fa04db07db
+      - image: cimg/node:26.15.0@sha256:4fa101cf801f11b99256f376f354f7819a209753128c23e40a8384cefbc398b6
 
 commands:
   ensure-sdk:
