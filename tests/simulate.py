@@ -64,6 +64,7 @@ stubs = {
       public Intent setAction(String a){action=a;return this;}
       public Intent addCategory(String c){category=c;return this;}
       public Intent setComponent(ComponentName c){component=c;return this;}
+      public void removeFlags(int value){flags&=~value;}
       public Intent addFlags(int value){flags|=value;return this;}
       public Intent setPackage(String value){pkg=value;return this;}
       public String getAction(){return action;}
@@ -104,6 +105,22 @@ stubs = {
          return (lens==4 && "main".equals(i.action)) || ((lens==2 || lens==5) && "googleapp://lens".equals(i.uri)) ||
                 ((lens==3 || lens==5) && "google://lens".equals(i.uri))?a:null;
       }
+    """,
+    'android.os.Bundle': "",
+    'android.content.ActivityNotFoundException extends RuntimeException': "",
+    'android.app.Activity extends android.content.Context': """
+      public android.content.Intent launched;
+      public boolean finished;
+      public String failure="";
+      protected void onCreate(android.os.Bundle b){}
+      protected void onActivityResult(int request, int result, android.content.Intent data){}
+      public void startActivityForResult(android.content.Intent i, int request){
+          assert launched==null && request>=0;
+          if(failure.equals("gone"))throw new android.content.ActivityNotFoundException();
+          if(failure.equals("blocked"))throw new SecurityException();
+          launched=i;
+      }
+      public void finish(){finished=true;}
     """,
     'android.app.PendingIntent': """
       public static final int FLAG_IMMUTABLE=1,FLAG_UPDATE_CURRENT=2;
@@ -237,10 +254,48 @@ stubs = {
        static class layout {static int bar=1,bar_pixel=16,bar_drawer=21,guide=40;}
        static class style {static int AppTheme=1;}
        static class id {static int tap=2,lens=3,hint=4,mic=13,lead=14,frame=17,backdrop=25,guideRoot=50,skip=51,previous=52,progress=53,stage=54,art=55,secondary=56,guideTitle=57,guideBody=58,guideStatus=59,guideNote=60,primary=61,access=62,pin=63,dockGuide=64;}
-       static class string {static int name=5,setup=6,google_open=7,lens_open=8,focus_failed=9,open=10,caption=16,unavailable=50,pixel_ok=51,other_ok=52,step=53,welcome=54,welcome_desc=55,normal_note=56,no_launcher=57,next=58,open_home=59,typing=60,other_tip=61,active=62,typing_desc=63,ready=64,missing=65,focus_off=66,typing_note=67,access=68,later=69,drawer_label=70,placed_title=71,placement=72,placed_desc=73,placement_desc=74,placed=75,check_note=76,test_note=77,manual_pin=78,finish=79,pin=80,add_later=81;}
+       static class string {static int name=5,setup=6,google_open=7,lens_open=8,focus_failed=9,open=10,caption=16,unavailable=50,pixel_ok=51,other_ok=52,step=53,welcome=54,welcome_desc=55,normal_note=56,no_launcher=57,next=58,open_home=59,typing=60,other_tip=61,active=62,typing_desc=63,ready=64,missing=65,focus_off=66,typing_note=67,access=68,later=69,drawer_label=70,placed_title=71,placement=72,placed_desc=73,placement_desc=74,placed=75,check_note=76,test_note=77,manual_pin=78,finish=79,pin=80,add_later=81,lens_none=82;}
        static class drawable {static int search=11,lens=12,g=15,gradient_g=18,tonal_search=19,tonal_lens=20,drawer_search=22,drawer_lens=23,hidden=24,system_pill=26,drawer_pill=27,pixel_pill=28,pill=29,guide_apps=50,guide_keys=51,guide_place=52;}
     """,
     'local.drawerrelay.Sim': """
+      static boolean relay(android.content.Intent i){
+        return i.component.pkg.equals("local.drawerrelay") &&
+            i.component.cls.equals("local.drawerrelay.LensActivity") && i.uri==null;
+      }
+      static void checkLensCaller(){
+        int priorToasts=android.widget.Toast.shown;
+        for(int result:new int[]{0,-1}){
+          var caller=new LensActivity();
+          caller.pm.lens=3;
+          var preview=Lens.find(caller,Lens.LINK);
+          assert relay(preview) && preview.flags==0;
+          caller.onCreate(null);
+          var launched=caller.launched;
+          assert !caller.finished && launched!=null;
+          assert launched.component.pkg.equals("com.google.android.googlequicksearchbox");
+          assert "google://lens".equals(launched.uri) && "view".equals(launched.action);
+          assert (launched.flags & android.content.Intent.FLAG_ACTIVITY_NEW_TASK)==0;
+          caller.onActivityResult(1,result,result==0?null:new android.content.Intent("ignored"));
+          assert caller.finished;
+        }
+        var restored=new LensActivity();
+        restored.pm.lens=3;
+        restored.onCreate(new android.os.Bundle());
+        assert restored.launched==null && !restored.finished;
+        restored.onActivityResult(1,0,null);
+        assert restored.finished;
+        for(String why:new String[]{"missing","gone","blocked","wrong","denied","hidden","disabled","throw"}){
+          var caller=new LensActivity();
+          caller.pm.lens=why.equals("missing")?0:3;
+          caller.pm.failure=why;
+          caller.failure=why;
+          caller.onCreate(null);
+          assert caller.finished && caller.launched==null;
+        }
+        assert android.widget.Toast.shown==priorToasts+8;
+        System.out.println("PASS Lens caller, cancellation, restoration, unavailable and denied launches");
+      }
+
       public static void main(String[] args){
         int n=0;
         for(String fault:new String[]{"","wrong","denied","hidden","disabled","throw"})
@@ -289,9 +344,11 @@ stubs = {
           if(lensExpected)assert m.last.image.get(R.id.lens)==(mode==Lens.GOOGLE_APP?search:cameraIcon);
           if(lensExpected){
             assert camera.code==(l==2?3:l==3?2:l);
-            assert camera.target.component.pkg.equals(l==1?"com.google.ar.lens":"com.google.android.googlequicksearchbox");
-            assert (l==1 || l==4) ? camera.target.uri==null :
-              (l==2?"googleapp://lens":"google://lens").equals(camera.target.uri);
+            if(l==3)assert relay(camera.target);
+            else {
+              assert camera.target.component.pkg.equals(l==1?"com.google.ar.lens":"com.google.android.googlequicksearchbox");
+              assert l==2 ? "googleapp://lens".equals(camera.target.uri) : camera.target.uri==null;
+            }
           }
           n++;
         }
@@ -304,19 +361,19 @@ stubs = {
         var provider=new DrawerWidget();
         provider.onUpdate(all,manager,new int[]{21,22});
         var dock=manager.perId.get(21);
-        assert dock.actions.get(R.id.lens).target.uri.equals("google://lens");
+        assert relay(dock.actions.get(R.id.lens).target);
         assert dock.actions.get(R.id.mic).target.action.endsWith(".CLASSIC_GSA_VOICE_SEARCH");
         assert !dock.actions.get(R.id.mic).target.webOnly;
         all.sp.edit().putInt("voiceMode",Lens.WEB_VOICE).apply();
         Profiles.detach(all,21);
         all.sp.edit().putInt("shortcut",Lens.DEEP_LINK).putInt("voiceMode",Lens.CLASSIC_VOICE).apply();
         provider.onUpdate(all,manager,new int[]{21,22});
-        assert manager.perId.get(21).actions.get(R.id.lens).target.uri.equals("google://lens");
+        assert relay(manager.perId.get(21).actions.get(R.id.lens).target);
         assert manager.perId.get(21).actions.get(R.id.mic).target.webOnly;
         assert manager.perId.get(22).actions.get(R.id.lens).target.uri.equals("googleapp://lens");
         assert manager.perId.get(22).actions.get(R.id.mic).target.action.endsWith(".CLASSIC_GSA_VOICE_SEARCH");
         all.pm.lens=3;
-        assert new Bar(all,true,22).lens.uri.equals("google://lens");
+        assert relay(new Bar(all,true,22).lens);
         assert Lens.selected(all)==Lens.DEEP_LINK;
         all.pm.lens=5;
         all.pm.voice=false;
@@ -357,7 +414,7 @@ stubs = {
         prior.sp.edit().putInt("shortcut",2).apply();
         Bar original=new Bar(prior,true);
         assert original.layout==R.layout.bar_drawer && original.pixelStyle && !original.fullWidth && original.inset(2.0f)==16;
-        assert original.lead==0 && original.mic==null && original.lens.uri.equals("google://lens");
+        assert original.lead==0 && original.mic==null && relay(original.lens);
         Lens.select(prior,Lens.HIDDEN);
         assert Lens.selected(prior)==0 && prior.sp.getInt("lastShortcut",0)==2;
         Lens.select(prior,prior.sp.getInt("lastShortcut",0));
@@ -477,7 +534,7 @@ stubs = {
         System.out.println("PASS setup navigation, optional access, pin, existing widget, skip, unsupported Home and return from settings");
         w.onUpdate(s,m,new int[]{1});
         var focus=m.last.actions.get(R.id.tap);
-        assert m.last.actions.get(R.id.lens).target.uri.equals("google://lens");
+        assert relay(m.last.actions.get(R.id.lens).target);
         assert m.last.actions.get(R.id.mic).target.webOnly;
         assert focus.code==10 && s.count==0;
         w.onReceive(s,new android.content.Intent("other"));
@@ -499,6 +556,7 @@ stubs = {
         w.onUpdate(s,m,new int[]{1});
         assert m.last.actions.get(R.id.tap).code==0;
         System.out.println("PASS focus route, no unsolicited calls, stale widget, locked, denied, rejected and disconnected actions");
+        checkLensCaller();
         System.out.println("PASS "+n+" simulated drawer, Lens, microphone, icon, preference and denial combinations");
       }
     """,
@@ -511,5 +569,5 @@ with TemporaryDirectory() as td:
         (root/(name+'.java')).write_text('package '+pkg+'; public class '+name+suffix+' {\n'+body+'\n}\n')
     app=Path(__file__).resolve().parents[1]/'src/local/drawerrelay'
     run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',td,
-         *map(str,root.glob('*.java')),*(str(app/(n+'.java')) for n in ('DrawerWidget','Route','Pixel','Lens','FocusService','Bar','Profiles','SetupGuide'))],check=True)
+         *map(str,root.glob('*.java')),*(str(app/(n+'.java')) for n in ('DrawerWidget','Route','Pixel','Lens','LensActivity','FocusService','Bar','Profiles','SetupGuide'))],check=True)
     run(['java','-ea','-cp',td,'local.drawerrelay.Sim'],check=True)

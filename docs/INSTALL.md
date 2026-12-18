@@ -40,7 +40,7 @@ Tap the center from Home and search for an installed app. Compare with swiping u
 | --- | --- |
 | Tapping the bar opens settings | Open **Setup and help → Check compatibility**. Confirm the Home app offers a supported drawer action. |
 | The keyboard stays closed | Check **Keyboard**. If Search focus is unavailable, tap the search field in the drawer. |
-| Lens flashes and closes | Try **Shortcut help → Test Google Lens**. If it closes, choose **Try another way**. Keep only the shortcut that opens and stays open. If none work, open Lens once from the Pixel drawer, complete any prompts from Google and retry. A first-time Lens test is optional and may open the camera. |
+| Lens flashes and closes | After updating, open Drawer Relay once to refresh the bar. Try **Shortcut help → Test Google Lens**. If it closes, choose **Try another way**. Keep only the shortcut that opens and stays open. If none work, open Lens once from the Pixel drawer, complete any prompts from Google and retry. A first-time Lens test is optional and may open the camera. |
 | Mic does nothing | Choose **Shortcut help → Test voice search**. Try another way if offered. Keep the shortcut that shows “Listening…”. If neither works, check Google’s microphone permission and the system microphone toggle. |
 | Google says “Listening…” | Say a short query and check for a result. The screen confirms the handoff. Google handles recording and search. |
 | A shortcut is grayed out | Check if the corresponding Google app is installed and enabled. Test its own shortcut in the drawer. |

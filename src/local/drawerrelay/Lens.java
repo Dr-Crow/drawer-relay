@@ -24,13 +24,21 @@ final class Lens {
                 Intent icon = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
                 return resolve(c, icon, mode == ICON ? STANDALONE : GOOGLE, 0);
             case LINK:
+                return direct(c) == null ? null : new Intent(c, LensActivity.class);
             case DEEP_LINK:
-                String link = mode == LINK ? "google://lens" : "googleapp://lens";
-                return resolve(c, new Intent(Intent.ACTION_VIEW, Uri.parse(link)), GOOGLE,
+                return resolve(c, new Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://lens")), GOOGLE,
                         PackageManager.MATCH_DEFAULT_ONLY);
             default:
                 return null;
         }
+    }
+
+    static Intent direct(Context c) {
+        Intent target = resolve(c, new Intent(Intent.ACTION_VIEW, Uri.parse("google://lens")),
+                GOOGLE, PackageManager.MATCH_DEFAULT_ONLY);
+        // NEW_TASK breaks the result relationship and leaves Lens without a caller.
+        if (target != null) target.removeFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return target;
     }
 
     // A successful intent lookup cannot tell us what UI Google will show.

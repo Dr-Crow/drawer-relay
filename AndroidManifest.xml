@@ -20,6 +20,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".LensActivity" android:exported="false"
+            android:theme="@style/LensTheme" android:taskAffinity=""
+            android:excludeFromRecents="true" />
         <service android:name=".FocusService" android:exported="true"
             android:label="@string/service_name" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

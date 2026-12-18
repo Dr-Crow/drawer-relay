@@ -21,7 +21,13 @@ with zipfile.ZipFile(apk) as z:
 m = dump('xmltree','--file','AndroidManifest.xml')
 assert 'uses-permission' not in m and 'android.intent.category.HOME' in m.split('E: queries (')[1].split('E: application (')[0]
 assert 'android.intent.category.HOME' not in m.split('E: application (')[1]
-assert m.count('E: activity (') == 1 and m.count('E: receiver (') == 1
+assert m.count('E: activity (') == 2 and m.count('E: receiver (') == 1
+activities = [block.split('E: ', 1)[0] for block in m.split('E: activity (')[1:]]
+lens, = (block for block in activities if '".LensActivity"' in block)
+assert re.search(r'exported\(.*?\)=(?:false|0x00000000)', lens), lens
+assert re.search(r'excludeFromRecents\(.*?\)=(?:true|0xffffffff)', lens), lens
+assert 'noHistory(' not in lens and 'launchMode(' not in lens
+assert b'startActivityForResult' in data and b'onActivityResult' in data
 assert m.count('E: service (') == 1 and 'android.appwidget.provider' in m
 assert 'com.google.android.apps.nexuslauncher' in m and 'android.intent.action.WEB_SEARCH' not in m
 assert 'android.permission.BIND_ACCESSIBILITY_SERVICE' in m
